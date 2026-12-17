@@ -1,0 +1,65 @@
+name: Backend CI
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: academy
+          POSTGRES_USER: academy
+          POSTGRES_PASSWORD: ci-test-only
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U academy" --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      DATABASE_URL: jdbc:postgresql://localhost:5432/academy
+      DATABASE_USERNAME: academy
+      DATABASE_PASSWORD: ci-test-only
+      FRONTEND_ORIGIN: http://localhost:3000
+      OPENAI_API_KEY: test-only-key
+      OPENAI_BASE_URL: http://127.0.0.1:19090/v1
+      AI_ALT_API_KEY: alternate-test-key
+      AI_ALT_MODEL: fixture-model
+      AI_ALT_BASE_URL: http://127.0.0.1:19090/v1
+      JUDGE0_URL: http://127.0.0.1:19090
+      JUDGE0_JAVA_LANGUAGE_ID: '62'
+      AI_DAILY_LIMIT: '5'
+      MOCK_PROVIDERS: '1'
+      CONTENT_BOT_ENABLED: 'true'
+      YOUTUBE_API_KEY: youtube-test-key
+      ACADEMY_CONTENT_BOT_TEST_MODE: 'true'
+      ACADEMY_GITHUB_BASE: http://127.0.0.1:19090
+      ACADEMY_YOUTUBE_BASE: http://127.0.0.1:19090/youtube/v3
+      ACADEMY_CONTENT_BOT_INITIAL_DELAY_MS: '100'
+      TEST_CAPS: '1'
+      PGHOST: localhost
+      PGPORT: '5432'
+      PGUSER: academy
+      PGPASSWORD: ci-test-only
+      PGDATABASE: academy
+      REVIEW_FIXTURE_CMD: sh scripts/force-review-due.sh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - run: python3 scripts/verify_v52_content.py
+      - run: python3 scripts/test_v52_examples.py
+      - run: mvn -B verify
+      - name: Run real PostgreSQL API integration checks
+        run: |
+          python3 scripts/mock_providers.py > /tmp/providers.log 2>&1 &
+          java -jar target/java-academy-backend-*.jar > /tmp/backend.log 2>&1 &
+          for i in $(seq 1 60); do curl -fsS localhost:8080/actuator/health && break; sleep 2; done
+          python3 scripts/smoke_test.py
+          python3 scripts/v4_smoke.py
+          python3 scripts/v52_smoke.py
+          python3 scripts/v4_provider_smoke.py
+          python3 scripts/discovery_smoke.py
+      - if: failure()
+        run: cat /tmp/backend.log /tmp/providers.log || true

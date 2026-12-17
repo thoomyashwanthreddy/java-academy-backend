@@ -1,0 +1,43 @@
+spring:
+  application:
+    name: java-academy-backend
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5433/academy}
+    username: ${DATABASE_USERNAME:academy}
+    password: ${DATABASE_PASSWORD:academy_local_only}
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    validate-on-migrate: true
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+server:
+  port: ${SERVER_PORT:8080}
+  error:
+    include-message: never
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+academy:
+  frontend-origin: ${FRONTEND_ORIGIN:http://localhost:3000,http://127.0.0.1:3000}
+  ai-key: ${OPENAI_API_KEY:}
+  ai-model: ${OPENAI_MODEL:gpt-4.1-mini}
+  judge-url: ${JUDGE0_URL:}
+  judge-token: ${JUDGE0_TOKEN:}
+  judge-language-ids: ${JUDGE0_JAVA_LANGUAGE_IDS:}
+  judge-language-id: ${JUDGE0_JAVA_LANGUAGE_ID:}
+  ai-base-url: ${OPENAI_BASE_URL:https://api.openai.com/v1}
+  ai-daily-limit: ${AI_DAILY_LIMIT:20}
+  run-daily-limit: ${RUN_DAILY_LIMIT:60}
+  content-bot-enabled: ${CONTENT_BOT_ENABLED:false}
+  content-bot-interval-ms: ${CONTENT_BOT_INTERVAL_MS:86400000}
+  youtube-api-key: ${YOUTUBE_API_KEY:}
+  video-topics-per-run: ${VIDEO_TOPICS_PER_RUN:2}
+  ai-alt-key: ${AI_ALT_API_KEY:}
+  ai-alt-model: ${AI_ALT_MODEL:}
+  ai-alt-base-url: ${AI_ALT_BASE_URL:}
+  ai-alt-name: ${AI_ALT_NAME:Alternative provider}

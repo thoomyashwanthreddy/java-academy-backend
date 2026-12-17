@@ -1,0 +1,400 @@
+# module|slug|title|difficulty|minutes
+spring-boot|spring-configuration|Configuration, profiles & typed properties|INTERMEDIATE|40
+CONCEPT Spring Boot assembles configuration from environment variables, application configuration files and command-line properties. Keep environment-dependent values outside code. Bind related properties into a validated @ConfigurationProperties record; use @EnableConfigurationProperties or scanning to register it. A profile selects environment-specific configuration, not a security boundary.
+CASE A payment service runs against a sandbox in development and production endpoints in deployment. Use the same artifact and inject the endpoint and timeout. Fail at startup on missing required configuration rather than silently using a dangerous default.
+PITFALL Do not commit production credentials or log bound objects containing secrets. Avoid scattering @Value strings across services. Do not enable a development-only profile on a public deployment.
+DEEP Property source precedence determines which value wins; external configuration overrides packaged defaults according to Boot's documented order. Use a configuration-binding test and a deployment secret manager. Changing a file does not necessarily refresh an already-running bean.
+SNIPPET @ConfigurationProperties("payment") @Validated record PaymentProperties(@NotBlank String endpoint, @Min(1) int timeoutSeconds) {}
+DEMO int timeout = Integer.parseInt("15"); System.out.println(timeout * 1000);
+OUTPUT 15000
+PRACTICE Create a Boot application with a validated payment configuration and two profiles. Run it with an environment override and verify startup fails on a zero timeout.
+INTERVIEW How do you deploy the same Spring Boot artifact to multiple environments?
+ANSWER Externalize typed configuration and secrets, activate environment-specific profiles with deployment configuration, validate at startup, and avoid rebuilding per environment.
+Q What should a validated configuration bean do with a missing required endpoint?|Fail startup|Choose any endpoint|Ignore validation|Retry forever
+Q Which is best for a group of related settings?|ConfigurationProperties|Static global fields|Repeated hardcoded strings|Controller state
+Q Where should production secrets be obtained?|Deployment secret store or environment|Public Git repository|Browser source|Application log
+Q What is a profile primarily for?|Selecting configuration|Encrypting passwords|Starting a new JVM for each request|Replacing authorization
+Q What does the Java demo print?|15000|15|150|0
+Q A production override does not take effect. What should you inspect first?|Property source precedence and active profiles|Database indexes|HashMap resize|HTML styles
+Q What is an effective config test?|Bind invalid input and assert failure|Only compile a controller|Disable validation|Check a random endpoint
+Q Can a profile alone prevent unauthorized access?|No|Yes always|Only a dev profile|Only with YAML
+spring-boot|spring-bean-lifecycle|Beans, scopes & lifecycle|INTERMEDIATE|35
+CONCEPT A Spring bean is an object created and managed by the container. Constructor injection makes dependencies explicit. Singleton scope means one instance per application context; it is not automatically thread-safe. Prototype creates a new instance when requested; web scopes attach instances to request or session lifetimes.
+CASE A singleton pricing service receives concurrent requests. Keep request-specific information in method parameters and local variables, not mutable shared fields. Use initialization callbacks for short setup and disposal for owned resources.
+PITFALL A prototype injected directly into a singleton is resolved when that singleton is constructed. Circular constructor dependencies generally signal a poor boundary. Do not perform slow network calls in bean constructors.
+DEEP Bean post-processors can return proxies for cross-cutting behavior. Initialization and AOP interception have different phases; avoid expecting a self-invoked method to trigger a proxy. Prefer stateless services and explicit ownership.
+SNIPPET @Service class PricingService { private final TaxService tax; PricingService(TaxService tax) { this.tax = tax; } }
+DEMO record Price(int cents) {} var p = new Price(125); System.out.println(p.cents());
+OUTPUT 125
+PRACTICE Create two beans with constructor injection. Add a unit test using a fake dependency and verify that a singleton stores no per-request data.
+INTERVIEW Does singleton scope guarantee thread safety?
+ANSWER No. Concurrent callers share the same instance. Use stateless design or deliberate synchronization for shared mutable state.
+Q What is Spring singleton scope?|One instance per context|One per JVM across all apps|One per request|One per thread
+Q Why prefer constructor injection?|Dependencies are explicit and testable|It enables SQL caching|It encrypts fields|It avoids all object allocation
+Q Which data should not be stored in singleton mutable fields?|Request-specific state|Immutable constants|Injected collaborators|Logger
+Q What happens with direct prototype injection into a singleton?|Resolved at singleton construction|Always new per method call|Always request scope|Never instantiated
+Q What does the demo print?|125|0|Price|Compilation error
+Q Two services depend on each other through constructors. What is the best first response?|Refactor responsibilities|Make everything static|Use a global singleton|Ignore the dependency
+Q What can bean post-processors create?|Proxies|SQL foreign keys|Browser cookies|Docker images
+Q Where is a good place for a simple pure service test?|Plain JUnit with fake dependencies|Only full Kubernetes cluster|Only a production request|A CSS file
+spring-boot|spring-web-mvc|Spring MVC request pipeline|INTERMEDIATE|45
+CONCEPT A servlet request passes through filters before DispatcherServlet selects a controller method. Handler mappings select routes; argument resolvers bind input; converters deserialize request bodies and serialize responses. Controllers translate transport details into calls to application services.
+CASE For POST /orders, validate an input DTO, call an order service, then map the result to a response DTO. Keep authentication in security filters and domain decisions in the service.
+PITFALL Do not expose persistence entities as public request/response contracts. Do not deserialize arbitrary request bodies into privileged fields or let controller methods own unrelated transaction logic.
+DEEP Filters work at servlet level, while MVC interceptors surround handler execution and advice resolves controller failures. Use centralized exception handling and request correlation; avoid logging credentials or bodies indiscriminately.
+SNIPPET @PostMapping("/orders") ResponseEntity<OrderDto> create(@Valid @RequestBody CreateOrder input) { return ResponseEntity.status(201).body(service.create(input)); }
+DEMO record OrderRequest(int quantity) {} var r=new OrderRequest(3); System.out.println(r.quantity() * 100);
+OUTPUT 300
+PRACTICE Add a POST endpoint with DTO validation and a GET endpoint for an order. Verify JSON response, status and bad input with MVC tests.
+INTERVIEW What is DispatcherServlet responsible for?
+ANSWER It coordinates Spring MVC request dispatch to handlers, argument binding, response rendering or conversion, and exception resolution.
+Q What generally processes requests before DispatcherServlet?|Servlet filters|JPA repository|HTML renderer|JVM garbage collector
+Q Which annotation binds a JSON request body?|RequestBody|Entity|Bean|Transactional
+Q Why use DTOs at an API boundary?|Control exposed fields and contract|Remove all validation|Make SQL faster by default|Avoid HTTP
+Q Where should order pricing rules live?|Application/domain service|HTTP filter|Browser only|JSON converter
+Q What does the demo print?|300|100|3|0
+Q Which component selects a handler route?|Handler mapping|Persistence context|Bean scope|Schema migration
+Q Which mechanism centralizes controller exception mapping?|Controller advice|A static password|A repository index|A Docker tag
+Q Which test best verifies HTTP serialization?|MVC request test|HashMap benchmark|Pure arithmetic test only|Manual log inspection
+spring-boot|spring-validation-errors|Validation & exception contracts|INTERMEDIATE|40
+CONCEPT Validate structural constraints at the API boundary with Jakarta Bean Validation, and enforce domain invariants in application logic and database constraints. Map known failures to predictable status codes and a safe error response. A malformed JSON request differs from a valid order that violates a business invariant.
+CASE A create-user request needs a valid email and name; a uniqueness collision must be handled under concurrency by a database unique constraint. Return a safe conflict contract; never include stack traces or password data.
+PITFALL Checking uniqueness before saving cannot alone prevent concurrent duplicates. A missing @Valid can leave DTO constraints unapplied. Avoid catch-all handling that returns HTTP 200 for failures.
+DEEP Spring MVC can raise binding, validation or unreadable-message exceptions. Define stable machine-readable error codes and field errors, log correlation IDs server-side, and test the client contract. Treat PII as confidential.
+SNIPPET record CreateUser(@NotBlank @Email String email, @NotBlank @Size(max=100) String name) {}
+DEMO String email=" "; System.out.println(email.isBlank() ? "invalid" : "valid");
+OUTPUT invalid
+PRACTICE Implement a constrained DTO and a global advice. Test blank fields, malformed JSON and duplicate records; ensure each returns the expected status.
+INTERVIEW Why validate at both the application and database layers?
+ANSWER API validation gives actionable early feedback; domain/database constraints also protect invariants when callers race or bypass the HTTP layer.
+Q What triggers nested DTO validation at the controller parameter?|Valid|Service|Entity|ComponentScan
+Q What guarantees unique emails across concurrent transactions?|Database unique constraint|An early SELECT alone|Frontend validation|A Java comment
+Q What status fits a duplicate-resource conflict?|409|200|503 always|101
+Q What should never appear in a client error?|Raw stack traces or secrets|Safe field names|Stable error code|Correlation ID
+Q What does the demo print?|invalid|valid|null|blank
+Q What should malformed JSON generally produce?|400|201|204|502
+Q Why keep domain validation outside DTO constraints too?|Business rules may depend on state|DTO constraints encrypt data|HTTP is always trusted|It removes DB transactions
+Q What should a validation regression test assert?|Status and error contract|Only log color|Random timing|Only class name
+spring-boot|spring-security|Spring Security authentication & authorization|ADVANCED|50
+CONCEPT Authentication establishes identity; authorization decides what that identity may do. Spring Security filter chains enforce access before controllers. Configure explicit public endpoints and authenticated or role-protected routes. Hash passwords with a slow adaptive algorithm and never store cleartext credentials.
+CASE An account endpoint must derive user ID from the authenticated principal, then scope every database query to that user. An admin route needs a separate permission rule. Bearer APIs and cookie-based sessions have different CSRF considerations.
+PITFALL CORS is a browser cross-origin permission mechanism, not authentication. Never allow arbitrary origins with credentials. A valid token does not authorize another user's record; ensure object-level authorization.
+DEEP Use stateless bearer tokens or carefully managed cookie sessions; set expiry, revocation and transport protection. Cookie authentication generally needs CSRF protection; a bearer-only API should not silently accept cookies. Add rate limits and monitor failed authentication without logging secrets.
+SNIPPET http.authorizeHttpRequests(a -> a.requestMatchers("/health").permitAll().anyRequest().authenticated());
+DEMO var owner="alice"; var principal="bob"; System.out.println(owner.equals(principal) ? "allow" : "deny");
+OUTPUT deny
+PRACTICE Build two test users and demonstrate that one cannot access the other's resource. Test allowed origin preflight, unauthenticated 401 and forbidden 403.
+INTERVIEW What is the difference between authentication, authorization and CORS?
+ANSWER Authentication verifies identity; authorization enforces permissions; CORS controls whether browsers let scripts from another origin access responses. None replaces the others.
+Q Which process verifies a user's identity?|Authentication|Authorization only|CORS|ORM
+Q What is the correct protection for another user's record?|Server-side object ownership check|Hide the button|Allow every origin|Client-selected user ID
+Q Which password storage is appropriate?|Adaptive salted password hash|Plain text|Base64|Reversible public encryption
+Q What is CORS for?|Browser cross-origin response access|Database access control|Password strength|Token encryption
+Q What does the demo print?|deny|allow|alice|bob
+Q Which HTTP code typically indicates missing valid authentication?|401|201|204|304
+Q Which mechanism needs CSRF defenses when credentials are automatically sent?|Cookie-based authentication|Only a local variable|SQL SELECT|CSS
+Q What should authentication logs avoid?|Passwords and tokens|Failure counts|Request IDs|Timestamps
+spring-boot|spring-testing|Testing Spring applications by boundary|INTERMEDIATE|45
+CONCEPT Use plain unit tests for business rules, MVC slice tests for routing and serialization, repository tests for persistence behavior, and a smaller number of integration tests to validate wiring and real infrastructure. Choose the narrowest test that verifies the claim.
+CASE An order endpoint validates quantity and saves a row. Test calculations without Spring, HTTP validation with a web test, and uniqueness/rollback with a real PostgreSQL instance. A full flow exercises authentication and persistence.
+PITFALL Mocking every dependency can miss SQL behavior and wiring; running every test with a full application slows feedback. Avoid tests coupled to incidental implementation details.
+DEEP Testcontainers can provision disposable database infrastructure where Docker is available. Use deterministic data, explicit migrations and cleanup. Use contract assertions and avoid brittle timing tests.
+SNIPPET @Test void discountsAreApplied() { assertEquals(90, pricing.discounted(100)); }
+DEMO int original=100; int discounted=original-original/10; System.out.println(discounted);
+OUTPUT 90
+PRACTICE Write one unit, one HTTP validation and one database integration test for a service. Deliberately break one production rule and verify a test fails.
+INTERVIEW When are mocks insufficient?
+ANSWER When the behavior depends on real integration semantics such as SQL constraints, transaction isolation, serialization configuration, or actual application wiring.
+Q What is the fastest focused test for pure pricing logic?|Plain unit test|Full deployment|Browser screenshot|Database migration only
+Q What verifies route binding and JSON output?|MVC test|Array benchmark|Bean constructor test only|A Docker build
+Q What should test actual unique constraints?|Real database integration test|Mock repository only|CSS lint|API docs
+Q What is the demo output?|90|100|10|0
+Q Why use migrations during integration tests?|Exercise actual schema evolution|Skip schema validation|Generate passwords|Avoid repository tests
+Q What makes tests brittle?|Asserting incidental implementation details|Asserting contract|Deterministic setup|Independent cleanup
+Q What does Testcontainers commonly require?|A container engine|A browser extension|React state|A JVM without libraries
+Q When should a full flow test be used?|Critical behavior across integrated boundaries|Every arithmetic expression|Only for comments|Instead of all unit tests
+spring-boot|spring-actuator|Actuator, health & graceful operations|ADVANCED|40
+CONCEPT Actuator exposes health and operational information. Readiness indicates whether a service should receive traffic; liveness indicates whether a process needs restart. Limit exposed endpoints and protect sensitive operational data. Metrics describe aggregate behavior; logs and traces give diagnostic context.
+CASE During a deployment, readiness remains false until the service can serve requests. On shutdown, remove traffic and allow in-flight work to complete within a bounded period. Monitor error rates, latency and resource saturation.
+PITFALL Do not expose environment, heap dumps or configuration endpoints publicly. Avoid tying liveness to a transient dependency outage, which can cause restart loops. Logging entire request payloads risks leaking PII.
+DEEP Measure latency percentiles instead of relying on means alone, avoid high-cardinality metric labels such as user IDs, and use correlation IDs across service boundaries. Configure alerts tied to user-visible symptoms.
+SNIPPET management.endpoints.web.exposure.include=health,info
+DEMO int[] latencies={10,20,1000}; System.out.println(latencies[2]);
+OUTPUT 1000
+PRACTICE Expose a safe health endpoint, create a metric for failed operations, and simulate an unavailable dependency. Document the readiness versus liveness decision.
+INTERVIEW Why should a transient database outage not necessarily fail liveness?
+ANSWER Restarting a healthy process may not fix an external dependency outage; readiness can remove it from traffic while bounded retries and recovery proceed.
+Q What is readiness primarily for?|Deciding whether to receive traffic|Encrypting secrets|Naming a bean|Replacing tests
+Q What is liveness primarily for?|Detecting a process that needs restart|Choosing the database schema|Measuring code coverage|Authenticating users
+Q Which Actuator endpoint may expose sensitive configuration?|env|Public health summary|Static favicon|A safe status page
+Q Why avoid user IDs as metric tags?|High cardinality|They cannot be strings|All metrics require IDs|Metrics become SQL
+Q What does the demo print?|1000|20|10|343
+Q Which signal measures aggregate latency?|Metrics|Passwords|Source comments|CSS
+Q What helps correlate work across services?|Trace or correlation ID|A random secret|A local file name|A profile name only
+Q What does graceful shutdown attempt?|Drain in-flight work within a timeout|Kill all requests immediately|Disable authorization|Drop every database
+rest-apis|rest-resource-design|Resource modeling & HTTP semantics|INTERMEDIATE|40
+CONCEPT Model resources using nouns and stable identifiers. GET is safe, PUT replaces a resource representation and is idempotent by semantics, PATCH applies a partial change, POST typically creates or triggers processing, and DELETE requests removal. Idempotency concerns intended effect, not identical status codes.
+CASE Design /orders and /orders/{id}. POST returns 201 and a Location header; GET returns a representation; PUT replaces editable fields; DELETE removes an existing resource. Define behavior for retries and missing IDs.
+PITFALL Never mutate state with GET. A second DELETE may return 404 while still being idempotent. Do not assume POST is automatically retry-safe.
+DEEP Conditional requests using ETags can avoid lost updates; If-Match mismatches can return 412. Use idempotency keys on operations that must tolerate retries, bound key retention and scope them to the caller.
+SNIPPET POST /orders -> 201 Created; Location: /orders/42
+DEMO var ids=new java.util.HashSet<Integer>(); ids.add(42); ids.add(42); System.out.println(ids.size());
+OUTPUT 1
+PRACTICE Specify CRUD routes and response codes for inventory. Describe what happens when an identical PUT and DELETE are repeated.
+INTERVIEW Is DELETE idempotent if the second request returns 404?
+ANSWER Yes, if repeated calls produce the same intended final resource state; response codes may differ.
+Q Which HTTP method should not mutate server state?|GET|POST|PUT|DELETE
+Q What status indicates a newly created resource?|201|304|401|503
+Q What is idempotency about?|Same intended effect on repetition|Same response bytes always|No network calls|Only GET
+Q What does If-Match help prevent?|Lost updates|SQL compilation|Password leakage automatically|JSON formatting
+Q What does the demo print?|1|2|42|0
+Q Which resource route is clearer?|/orders/42|/doOrderByIdNow|/getChangeEverything|/runScript
+Q What helps make a retryable payment POST safe?|Scoped idempotency key|Repeated charges|GET mutation|Random status codes
+Q Which response header can identify a created resource?|Location|Accept|User-Agent|Origin
+rest-apis|rest-dto-contracts|DTOs, serialization & versioning|INTERMEDIATE|40
+CONCEPT API DTOs define a contract independent of database internals. Use stable property names and clear nullability, distinguish request and response fields, and consider backward compatibility before removing or changing fields. Serialize dates with explicit offsets or UTC and money with clear decimal representation.
+CASE A public order response contains id, status and amount; internal fraud flags and entity associations are omitted. New fields can be additive when clients tolerate unknown fields. Breaking changes require a migration strategy.
+PITFALL Serializing a JPA entity may trigger lazy loading or leak fields. Do not allow clients to bind server-managed fields such as ownerId, approved or roles.
+DEEP Use OpenAPI as an explicit contract, compatibility checks where feasible, and integration tests for actual serialized output. Version by path or media type according to service conventions; document deprecation rather than silently changing semantics.
+SNIPPET record OrderResponse(UUID id, String status, BigDecimal total) {}
+DEMO record PublicOrder(String status){} System.out.println(new PublicOrder("NEW").status());
+OUTPUT NEW
+PRACTICE Define separate create and response DTOs for an order. Add a serialization test proving server-only fields are absent.
+INTERVIEW Why not expose a JPA entity directly from a REST controller?
+ANSWER It couples API and persistence models, risks leaking fields and triggering lazy loading, and makes compatibility and validation harder.
+Q What is a DTO's primary responsibility?|Explicit data contract|Manage transactions|Run background tasks|Own database connections
+Q Which field should be set by the authenticated server?|ownerId|Item quantity|Delivery preference|Search filter
+Q Which change may break existing clients?|Removing a required field|Adding optional documented data|Adding a test|Changing an internal variable
+Q What does OpenAPI document?|API contract|JVM garbage collector|SQL execution plan only|CSS theme
+Q What does the demo print?|NEW|PublicOrder|status|null
+Q Why use an explicit timestamp offset?|Avoid timezone ambiguity|Make passwords stronger|Reduce schema size always|Enable CORS
+Q What can entity serialization accidentally trigger?|Lazy database queries|Java compilation|Docker deployment|OAuth registration
+Q What is the best versioning practice?|Document changes and migration|Silently change semantics|Expose all columns|Disable client testing
+rest-apis|rest-pagination|Filtering, sorting & pagination|INTERMEDIATE|45
+CONCEPT List endpoints must bound response size, validate filters and expose predictable sorting. Offset pagination is simple but large offsets can be costly and changing datasets may cause duplicates or omissions. Keyset pagination uses a stable ordered cursor, typically including a unique tie-breaker.
+CASE An orders API accepts status, page size and sort. Limit page size, whitelist sort fields and order by created_at then id. Offer a cursor for frequently changing data and return an opaque next cursor.
+PITFALL Do not concatenate arbitrary client sort expressions into SQL. Large unbounded lists consume memory. A non-unique sort key can make pagination unstable.
+DEEP Index according to filtering and ordering; profile actual query plans. A cursor represents a position rather than a snapshot unless your system explicitly guarantees snapshot semantics. Use total counts only where the UI needs them.
+SNIPPET GET /orders?status=NEW&limit=25&cursor=opaque-token
+DEMO var list=java.util.List.of(3,1,2); System.out.println(list.stream().sorted().limit(2).toList());
+OUTPUT [1, 2]
+PRACTICE Add a bounded list endpoint with status filtering and deterministic ordering. Test duplicate timestamps and invalid page size.
+INTERVIEW When is keyset pagination preferable to offset pagination?
+ANSWER For large or frequently updated ordered datasets, when sequential next-page navigation is acceptable and a stable indexed ordering exists.
+Q What should a list endpoint always bound?|Page size|Number of comments in source|JVM heap to zero|All response headers
+Q Which supports deterministic ordering with equal timestamps?|Add unique ID tie-breaker|Random order|No ORDER BY|Client clock only
+Q What is a keyset cursor?|A position in an ordered result|A database password|A full table copy|An HTTP method
+Q Why whitelist sort fields?|Avoid unsafe query construction|Encrypt results|Disable sorting|Remove indexes
+Q What does the demo print?|[1, 2]|[3, 1]|[3, 1, 2]|[2, 3]
+Q Which may become expensive at very large page numbers?|Large offset|A small indexed keyset query|A bounded DTO|Status code
+Q Does a keyset cursor automatically provide snapshot isolation?|No|Yes always|Only with JSON|Only with HTTPS
+Q What should query tuning use?|Actual query plans and workload|Guessing index names|Unbounded requests|Only browser colors
+rest-apis|rest-errors|Problem details & HTTP status codes|INTERMEDIATE|35
+CONCEPT HTTP status codes communicate broad result categories; a structured error body communicates stable application-specific details. Use 400 for malformed requests, 401 for missing valid authentication, 403 for denied access, 404 for missing resources, 409 for conflicts and 429 for rate limits. Choose status based on the contract.
+CASE A request to create a duplicate username returns 409 with a safe problem code. An unavailable dependency can produce 503; callers should retry only when appropriate and honor Retry-After if provided.
+PITFALL Do not return 200 with an error object for every failure. Avoid revealing whether an inaccessible private record exists if the application requires concealment. Never expose raw exception messages that contain secrets.
+DEEP Problem Details provides a standard structure using type, title, status, detail and instance. Add documented extensions such as field errors; keep user-facing messages separate from internal logs.
+SNIPPET {"type":"about:blank","title":"Conflict","status":409,"detail":"Resource already exists"}
+DEMO int status=409; System.out.println(status/100);
+OUTPUT 4
+PRACTICE Define an error envelope and test 400, 401, 403, 404, 409, 429 and 503 for an API. Verify sensitive data is absent.
+INTERVIEW How do you distinguish 401 and 403?
+ANSWER 401 signals missing or invalid authentication; 403 signals a request is understood but access is forbidden. A concealment policy may use 404.
+Q Which status is appropriate for too many requests?|429|201|304|101
+Q Which category is 409?|Client error|Success|Redirect|Informational
+Q Which code generally describes an unavailable service?|503|200|204|301
+Q What does Problem Details standardize?|Structured API error representation|Database locking|Thread priorities|Image resizing
+Q What does the demo print?|4|409|40|0
+Q What should callers use for retry timing when available?|Retry-After|CSS|Origin|Location always
+Q What should not be included in client-facing errors?|Raw secrets and stack traces|Stable code|Safe message|Field name
+Q Which code represents invalid request syntax?|400|201|202|204
+rest-apis|rest-idempotency|Retries, idempotency & resilience|ADVANCED|50
+CONCEPT Network failures can occur after the server commits a write but before a client receives confirmation. Retrying blindly may duplicate side effects. Apply timeouts, bounded exponential backoff with jitter, and idempotency keys for write operations that must be retry-safe.
+CASE A payment submission includes a caller-scoped key and request fingerprint. The server atomically records the key and result with the operation. A repeated matching key returns the same outcome; reusing it for a different request is a conflict.
+PITFALL A key stored separately from the successful write can leave partial state. Do not retry permanent validation errors or every exception. Circuit breakers cannot replace correct timeouts.
+DEEP A retry budget limits amplified load. Use a transactional outbox for events tied to database changes. Distributed operations need explicit failure and reconciliation semantics; do not promise global exactly-once delivery.
+SNIPPET Idempotency-Key: checkout-unique-client-key
+DEMO var processed=new java.util.HashSet<String>(); System.out.println(processed.add("x")); System.out.println(processed.add("x"));
+OUTPUT true\nfalse
+PRACTICE Implement a fake payment store with a unique key and test duplicate submission, mismatched payload and timeout-after-commit.
+INTERVIEW Why can a timed-out POST succeed on the server?
+ANSWER The server can commit before the response is lost or the client times out; the caller cannot infer final state from transport failure alone.
+Q When can a timed-out write already have taken effect?|After server commit before response|Never|Only during GET|Only in a browser
+Q How should an idempotency key be scoped?|To caller and operation|Globally shared without identity|To CSS class|To hostname only
+Q What should a reused key with different payload cause?|Conflict|Another charge automatically|Silent overwrite always|A GET request
+Q Why add jitter to retry delays?|Reduce synchronized retry bursts|Encrypt identifiers|Change SQL schema|Increase concurrency without limit
+Q What does the demo print?|true then false|false then true|true twice|false twice
+Q Which failures should normally not be retried blindly?|Permanent validation errors|Transient network errors with safe operation|Transient overload with backoff|Configured retryable failures
+Q What should be committed atomically with a domain write for reliable event publication?|Outbox row|Browser cache|Log text only|CSS
+Q What can a circuit breaker do?|Temporarily stop calls to unhealthy dependency|Guarantee all operations succeed|Replace authorization|Make retries unlimited
+rest-apis|rest-api-testing|REST testing & API documentation|INTERMEDIATE|40
+CONCEPT API tests verify observable contracts: method, route, status, headers, body, validation and access control. Unit tests support domain behavior; integration tests verify routing, serialization, authentication and persistence together.
+CASE For an order API, test successful create, invalid input, missing authentication, cross-user access, duplicate submission, list boundaries and conditional update conflicts. Use OpenAPI to describe expected payloads.
+PITFALL Do not test only the happy path. Avoid accepting security behavior based solely on frontend rendering. Do not hardcode real secrets in test fixtures.
+DEEP Contract tests can detect incompatible changes between producers and consumers. Use stable fixtures, disposable DB and controlled time. Include negative authorization tests and concurrency cases where invariants matter.
+SNIPPET mockMvc.perform(get("/orders/42")).andExpect(status().isOk());
+DEMO int expected=201; int actual=201; System.out.println(expected==actual);
+OUTPUT true
+PRACTICE Add HTTP contract tests for create, list, invalid input and forbidden access. Document each response in an OpenAPI example.
+INTERVIEW What belongs in an API contract test?
+ANSWER The public observable request and response behavior, including errors and access conditions, rather than private implementation structure.
+Q What should a REST contract test assert?|Status headers and body|Only private methods|IDE font|Jar size
+Q What is an essential negative test?|Cross-user record access|A success-only GET|A CSS screenshot|A random sleep
+Q What should test fixtures avoid?|Real secrets|Synthetic identities|Deterministic timestamps|Disposable resources
+Q What does the demo print?|true|false|201|0
+Q What do producer-consumer contract tests detect?|Incompatible API changes|Heap layout|Font issues|Network speed alone
+Q Which tool describes REST request and response schemas?|OpenAPI|Maven compiler only|JPA audit logs|Docker volumes
+Q Why use a disposable database?|Repeatable isolated integration tests|Share production data|Disable migrations|Skip state assertions
+Q Where should authorization be tested?|Server behavior independent of frontend|Only hidden UI buttons|Only CSS|Only API docs
+rest-apis|rest-caching|HTTP caching & conditional requests|ADVANCED|40
+CONCEPT HTTP caching reduces repeated work when response validity and privacy allow it. Cache-Control describes reuse rules; ETag identifies a representation version. If-None-Match can yield 304 when a cached representation is still valid. If-Match supports optimistic concurrency for writes.
+CASE A public catalog may permit bounded caching. An authenticated account response contains private data and should use private or no-store according to sensitivity. A client sends the current ETag before replacing an order.
+PITFALL Never cache personalized sensitive responses in shared storage. A 304 has no representation body. An ETag is not an authorization token.
+DEEP Define variation keys carefully: Vary can differentiate representations by Accept or encoding. Caches must respect authorization and freshness rules. Consider explicit invalidation and stale data tolerance.
+SNIPPET If-None-Match: "catalog-v3" -> 304 Not Modified
+DEMO String client="v3"; String current="v3"; System.out.println(client.equals(current) ? 304 : 200);
+OUTPUT 304
+PRACTICE Design caching headers for public product data and private user profile. Test conditional GET and a mismatched If-Match write.
+INTERVIEW What is the difference between If-None-Match and If-Match?
+ANSWER If-None-Match supports validation of cached representations; If-Match checks the current version before a conditional operation, often avoiding lost updates.
+Q Which header communicates cache freshness rules?|Cache-Control|Authorization|Content-Type|Host
+Q What does an ETag identify?|Representation version|User password|Database connection|A request method
+Q What status can a matching If-None-Match GET return?|304|201|401|503
+Q What should a shared cache avoid storing?|Sensitive personalized responses|Public cacheable catalog|Static assets|Public documentation
+Q What does the demo print?|304|200|404|412
+Q What does a failing If-Match typically return?|412|201|304|101
+Q What is Vary used for?|Representations vary by request headers|Password hashing|Database schema migration|JVM compilation
+Q Does an ETag grant access?|No|Yes always|Only when quoted|Only on GET
+hibernate-jpa|jpa-entity-mapping|Entity mapping, identity & constraints|INTERMEDIATE|45
+CONCEPT JPA maps entity classes to relational tables. @Id identifies the entity, @GeneratedValue chooses identifier generation, @Column controls mapping, and database constraints enforce invariants. Entity identity and Java object identity are distinct. Use explicit mappings where names or types matter.
+CASE Map an Order entity with UUID id, status, amount and created timestamp. Set decimal precision appropriately, use stable enum strings when suitable, and manage schema with migrations.
+PITFALL Avoid mutable identifiers and equality that includes mutable relationships. Enum ordinal mapping is fragile when constants are reordered. Hibernate schema validation does not replace database migrations.
+DEEP A persistence context tracks entities by persistent identity. Identifier generation affects batching and insertion timing; choose deliberately. Do not assume a UUID or sequence is always best for every workload.
+SNIPPET @Entity class Order { @Id UUID id; @Enumerated(EnumType.STRING) Status status; }
+DEMO var ids=java.util.Set.of(java.util.UUID.fromString("00000000-0000-0000-0000-000000000001")); System.out.println(ids.size());
+OUTPUT 1
+PRACTICE Create an Order entity and Flyway migration with unique constraints and a decimal amount. Start Hibernate in validate mode.
+INTERVIEW Why use schema migrations instead of ddl-auto update in production?
+ANSWER Migrations are reviewed, ordered, reproducible schema changes; automatic schema updates are not an adequate controlled deployment strategy.
+Q Which annotation defines entity identity?|Id|Service|Transactional|RequestBody
+Q Why avoid enum ordinal for a changing enum?|Reordering can reinterpret stored values|It always causes compile error|It encrypts fields|It prevents querying
+Q Which layer guarantees uniqueness?|Database constraint|A frontend check only|An entity comment|An HTTP header
+Q What does the demo print?|1|0|UUID|Compilation error
+Q What manages entity identity per context?|Persistence context|Browser session|HTTP cache|Thread name
+Q Why manage schema via Flyway?|Reproducible reviewed migrations|Automatically skip testing|Remove database constraints|Replace all SQL
+Q What should identity-based equality avoid?|Mutable associations|Stable identity|Consistent hash code|Documented semantics
+Q What does ddl-auto validate do?|Checks schema against mappings|Creates every missing table|Deletes all rows|Starts Docker
+hibernate-jpa|jpa-relationships|Associations, ownership & cascades|INTERMEDIATE|45
+CONCEPT Model associations according to relational cardinality. In a bidirectional one-to-many/many-to-one pair, the many-to-one side generally owns the foreign key; mappedBy marks the inverse side. Cascades propagate specific entity operations, and orphan removal models lifecycle ownership.
+CASE An Order owns OrderLine records. Adding a line updates both sides of the in-memory association; the owning side controls the foreign key. Removing an owned line can delete it if orphan removal is appropriate.
+PITFALL Avoid cascade REMOVE for shared entities such as Product. Bidirectional relationships need consistent updates. Do not serialize unbounded bidirectional graphs.
+DEEP The mapping fetch strategy and cascade behavior are distinct concerns. Relationship design also affects join tables, uniqueness and deletion constraints. Verify actual SQL and transaction behavior with a real database.
+SNIPPET @OneToMany(mappedBy="order", cascade=CascadeType.ALL, orphanRemoval=true) List<OrderLine> lines;
+DEMO var lines=new java.util.ArrayList<String>(); lines.add("SKU-1"); lines.remove("SKU-1"); System.out.println(lines.size());
+OUTPUT 0
+PRACTICE Map orders and lines; add helper methods to synchronize both sides. Test that deleting an order deletes owned lines but not shared products.
+INTERVIEW What does mappedBy mean in a bidirectional association?
+ANSWER It names the owning field on the other side; the inverse side does not define the relationship's foreign key mapping.
+Q Which side owns a typical many-to-one foreign key?|Many-to-one side|Inverse collection always|Both independently|Neither
+Q What does mappedBy specify?|Owning attribute on other side|Table password|Primary key generation|Query timeout
+Q What is orphan removal appropriate for?|Privately owned child lifecycle|Shared product catalog|Every entity|External API calls
+Q What should cascade REMOVE avoid?|Shared parent/product records|Owned child records where intended|Explicit lifecycle|Integrity constraints
+Q What does the demo print?|0|1|SKU-1|null
+Q Does cascade specify eager fetching?|No|Yes always|Only with ALL|Only for collections
+Q Why synchronize both sides of a bidirectional relation?|Consistent in-memory state|Enable CSS|Change HTTP method|Skip SQL
+Q How should relationship deletion be verified?|Real persistence integration test|Only DTO mock|Read comments|A browser screenshot
+hibernate-jpa|jpa-fetching-nplusone|Fetching, lazy loading & N+1|ADVANCED|50
+CONCEPT Lazy associations may load when accessed; eagerly loading every association is rarely a scalable solution. N+1 occurs when one query retrieves parents and subsequent queries retrieve children one parent at a time. Use query-specific fetch joins, entity graphs, batch fetching or DTO projections deliberately.
+CASE A page lists 25 orders and customer names. Fetch only the data needed for that list. A DTO projection can select order id and customer name without initializing unrelated relationships.
+PITFALL Fetch-joining collections alongside pagination can produce row multiplication or in-memory pagination; test query behavior. Do not keep sessions open merely to hide uncontrolled lazy loading.
+DEEP Inspect SQL and query counts. Avoid joining multiple large collections blindly because Cartesian multiplication may dominate cost. Use two-step pagination when needed: page IDs, then fetch details by ID.
+SNIPPET select o from Order o join fetch o.customer where o.id in :ids
+DEMO int parents=25; System.out.println(1+parents);
+OUTPUT 26
+PRACTICE Reproduce N+1 with a small dataset, measure query count, and fix it using a projection or targeted fetch. Verify pagination.
+INTERVIEW How do you detect and fix N+1?
+ANSWER Measure SQL queries and identify repeated association loads; select a query-specific projection, fetch join or batch strategy and verify result size and query count.
+Q What is N+1?|One parent query plus repeated child queries|A thread count|One SQL column|An HTTP status
+Q What is a targeted alternative to loading all entities?|DTO projection|Global eager fetching everywhere|Disable indexes|Serialize every field
+Q What can collection fetch joins with pagination cause?|Row multiplication or inefficient pagination|Guaranteed one row per parent|Automatic perfect indexes|Password hashing
+Q What does the demo print?|26|25|1|0
+Q Which evidence detects repeated database calls?|SQL/query count measurement|CSS|Only response status|Class name
+Q What is a two-step pagination strategy?|Page IDs then fetch details|Load all rows then ignore limits|Use random sort|Remove ordering
+Q Why not enable eager fetching for every relationship?|Excess load and uncontrolled joins|It cannot compile|It always disables transactions|It only works with SQL Server
+Q What can happen when joining multiple large collections?|Cartesian row multiplication|Guaranteed linear response|No rows ever|Automatic deduplication cost zero
+hibernate-jpa|jpa-transaction-boundaries|Transactions, flush & rollback|ADVANCED|50
+CONCEPT A transaction groups operations into an atomic unit. A managed entity can be dirty-checked and synchronized during flush; flush is not commit. Place transaction boundaries around business operations so related writes succeed or fail together.
+CASE Moving funds debits one account and credits another in a single database transaction. If a domain failure occurs, both changes must roll back. External messages are not made atomic by a local database transaction; consider an outbox.
+PITFALL Proxy-based @Transactional behavior generally does not intercept self-invocation. Default Spring rollback rules distinguish unchecked exceptions from checked exceptions unless configured. Catching and swallowing an error can undermine the intended outcome.
+DEEP A flush may happen before a query or commit; constraints can fail at flush. Isolation controls visibility and conflicts, while propagation controls transaction participation. Avoid holding transactions open during slow network operations.
+SNIPPET @Transactional public void transfer(UUID from, UUID to, BigDecimal amount) { debit(from, amount); credit(to, amount); }
+DEMO int debit=100; int credit=100; System.out.println(debit-credit);
+OUTPUT 0
+PRACTICE Create a transactional transfer and force a failure after debit. Verify both balances are unchanged, including a checked-exception test with explicit rollback policy.
+INTERVIEW Is flush the same as commit?
+ANSWER No. Flush synchronizes pending changes to SQL within a transaction; commit finalizes the transaction, and rollback can still undo flushed changes before commit.
+Q What does flush do?|Synchronizes pending changes to SQL|Always commits|Closes the JVM|Deletes all entities
+Q Where should related business writes share a boundary?|Application service transaction|Separate random controllers|Browser local state|HTTP cache
+Q What usually bypasses proxy-based transaction interception?|Self-invocation|Calling another proxied service|A public external call|A standard repository call
+Q What happens on rollback after flush?|Database transaction can undo changes|Flush makes rollback impossible|Always writes a new database|Only clears CSS
+Q What does the demo print?|0|100|200|-100
+Q How can a local DB write and outgoing event be coordinated?|Transactional outbox|Network call before every write with no retry|Browser storage|Log only
+Q Why avoid long network calls inside a transaction?|They extend locks and resource usage|They disable JSON|They always fail compilation|They remove isolation
+Q What may a checked exception require for rollback in Spring?|Explicit rollback rule|A new HTTP method|An entity id change|A browser token
+hibernate-jpa|jpa-queries|JPQL, projections & repositories|INTERMEDIATE|40
+CONCEPT JPQL queries entity names and attributes rather than physical tables. Spring Data repository methods express simple lookups; explicit JPQL, projections or native SQL handle more specialized needs. Bind parameters rather than concatenating input.
+CASE List orders above a price threshold with status NEW. Return only fields needed for the view; use a pageable query and appropriate index. Verify actual generated SQL.
+PITFALL A derived query method can become unreadable when too complex. Never concatenate raw user input as a query expression. Bulk JPQL updates bypass normal per-entity dirty checking and can leave managed state stale.
+DEEP Projection queries reduce loaded data but are not automatically optimal; measure query plans. Bulk updates may require flushing/clearing the context. Native SQL is useful when database-specific capabilities justify coupling.
+SNIPPET @Query("select o from Order o where o.status = :status") List<Order> byStatus(@Param("status") Status status);
+DEMO System.out.println(java.util.List.of(10,25,50).stream().filter(n->n>20).count());
+OUTPUT 2
+PRACTICE Implement derived and explicit JPQL queries, plus a projection for list results. Test parameter binding and a bulk update against actual DB state.
+INTERVIEW When might native SQL be justified?
+ANSWER When database-specific features or an optimized query genuinely need it, with integration tests and a documented portability tradeoff.
+Q What does JPQL primarily query?|Entity attributes and types|HTTP routes|CSS columns|Physical files
+Q How should user query values be provided?|Bound parameters|String concatenation|Raw eval|Plain logs
+Q What helps list endpoints load only necessary fields?|Projection|Every entity association|A global cache only|Disable pagination
+Q What does bulk JPQL update bypass?|Per-entity dirty checking|All SQL|The database|Authentication always
+Q What does the demo print?|2|3|1|0
+Q Why inspect actual generated SQL?|Check cost and correctness|Encrypt query results|Avoid DB integration tests|Remove all indexes
+Q When is native SQL useful?|Database-specific features with tests|Every trivial finder always|Only for CSS|Never in any system
+Q Why clear managed context after some bulk updates?|Avoid stale managed state|Delete database rows|Create new tables|Reset token
+hibernate-jpa|jpa-locking|Optimistic & pessimistic locking|ADVANCED|45
+CONCEPT Concurrent updates can overwrite each other if writes do not check the version observed by the caller. Optimistic locking uses a version attribute, detecting conflict on update. Pessimistic locking obtains a database lock before making a decision, reducing concurrency and requiring careful order.
+CASE Two users edit inventory at the same time. An @Version field detects stale updates. One update succeeds; another must report conflict or retry safely after rereading state.
+PITFALL Optimistic locking does not automatically retry a business operation. Pessimistic locks can cause blocking and deadlocks. Keep transactions short and verify behavior for the target database.
+DEEP Isolation levels and lock behavior are database-dependent. A version check protects updates to a specific entity, not every multi-row invariant. Unique constraints or serialization strategies may be needed for broader invariants.
+SNIPPET @Version private long version;
+DEMO int expected=2; int actual=3; System.out.println(expected==actual ? "save" : "conflict");
+OUTPUT conflict
+PRACTICE Write a two-transaction test that updates the same entity and demonstrates optimistic conflict. Explain retry and user-facing behavior.
+INTERVIEW How does optimistic locking detect lost updates?
+ANSWER The update checks the previously observed version; if another transaction changed it, the affected row count or version mismatch causes a conflict instead of silent overwrite.
+Q Which annotation enables JPA version tracking?|Version|Id only|Column only|RequestBody
+Q What does an optimistic conflict indicate?|Observed version became stale|The JVM crashed|CORS failed|A JSON key is missing
+Q What is a risk with pessimistic locking?|Blocking and deadlocks|No shared state ever|Automatic perfect throughput|No transactions
+Q What does the demo print?|conflict|save|2|3
+Q Does optimistic locking automatically retry business logic?|No|Yes always|Only when using UUID|Only in SELECT
+Q What helps reduce lock contention?|Short transactions|Network waits inside locks|Unlimited retries|Random lock ordering
+Q Does one entity version protect every multi-row invariant?|No|Yes always|Only with Java 21|Only with a controller
+Q What is a useful concurrency test?|Two controlled transactions modifying same row|Single mocked save|CSS render|A compile-only test
+hibernate-jpa|jpa-performance-migrations|Persistence performance & migrations|ADVANCED|45
+CONCEPT Manage schema changes through versioned migrations, validate mappings, and inspect actual SQL costs. Indexes speed some reads but consume write and storage resources; choose based on workload. Batch inserts and updates can reduce round trips when identifier and driver behavior support them.
+CASE A frequently queried orders list filters by customer and status. Inspect EXPLAIN ANALYZE in a safe environment, add a suitable index through a migration, then test query speed and write overhead. Plan backwards-compatible schema changes.
+PITFALL Never edit an already-applied migration in shared environments. Avoid destructive changes without backups and rollout plans. Do not assume adding many indexes improves all workloads.
+DEEP Expand-and-contract migrations add compatible structure first, migrate data, then remove old structure after all clients upgrade. Monitor connection pool usage and slow queries. Test both clean installation and upgrade from a prior schema.
+SNIPPET CREATE INDEX idx_orders_customer_status ON orders(customer_id,status);
+DEMO int records=100; int batch=25; System.out.println((records+batch-1)/batch);
+OUTPUT 4
+PRACTICE Design a migration adding a non-null status safely to an existing table. Test both fresh and upgraded DBs, and benchmark one representative query.
+INTERVIEW Why should applied Flyway migrations not be edited?
+ANSWER Their recorded checksums and rollout history protect reproducibility; change existing deployments with a new forward migration.
+Q Which tool helps inspect PostgreSQL query cost and actual execution?|EXPLAIN ANALYZE|javap|npm install|HTTP OPTIONS
+Q What is the tradeoff of indexes?|Read gains and write/storage overhead|All queries always faster|No cost|Automatic schema migration
+Q How should an applied migration be changed?|Create a new forward migration|Edit historical SQL silently|Delete history|Disable validation
+Q What does the demo print?|4|25|100|0
+Q What is expand-and-contract for?|Backward-compatible schema evolution|Increasing CSS size|Clearing browser state|Removing tests
+Q What should schema testing include?|Both empty DB and previous version upgrade|Only mock repositories|Only source formatting|Only a fresh DB always
+Q What can batching reduce?|Database round trips|All locking automatically|Need for constraints|Need for migrations
+Q What should be monitored for database capacity?|Connection pool and slow queries|Only logo color|HTML titles|Developer keyboard

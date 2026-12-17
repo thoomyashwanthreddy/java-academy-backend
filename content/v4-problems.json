@@ -1,0 +1,322 @@
+[
+  {
+    "id": "duplicates",
+    "v": 21,
+    "level": "Beginner",
+    "title": "Detect duplicate transaction IDs",
+    "topic": "HashSet",
+    "task": "Given an array of transaction IDs, count the distinct IDs which appear more than once. IDs may be negative; an empty array returns 0.",
+    "context": "Payment processing: identify replayed transaction keys before reconciling records.",
+    "example": "[101, 205, 101, 309, 205] → 2",
+    "signature": "static int countDuplicates(int[] ids)",
+    "hints": [
+      "Think about whether you have already seen an ID.",
+      "Keep one set for all seen IDs and a second set for repeated IDs.",
+      "HashSet.add returns false if the item was already present."
+    ],
+    "explain": "HashSet tracks uniqueness. The first set recognises repeated keys, and the second ensures each repeated key is counted once.",
+    "complexity": "Expected O(n) time, O(n) space.",
+    "starter": "import java.util.*;\nimport java.util.stream.*;\n\nclass Solution {\n    static int countDuplicates(int[] ids) {\n        // Write your implementation here\n        throw new UnsupportedOperationException(\"TODO\");\n    }\n}",
+    "solution": "import java.util.*;\nimport java.util.stream.*;\n\nclass Solution {\n    static int countDuplicates(int[] ids) {\n        Set<Integer> seen = new HashSet<>();\n        Set<Integer> repeated = new HashSet<>();\n        for (int id : ids) {\n            if (!seen.add(id)) repeated.add(id);\n        }\n        return repeated.size();\n    }\n}"
+  },
+  {
+    "id": "inventory",
+    "v": 21,
+    "level": "Beginner",
+    "title": "Merge inventory updates",
+    "topic": "HashMap",
+    "task": "Given equally sized SKU and quantity arrays, return the total quantity associated with a requested SKU. Missing SKU returns 0. Assume non-null keys and no integer overflow.",
+    "context": "E-commerce inventory consolidation: combine updates from different warehouses.",
+    "example": "keys = [\"A\",\"B\",\"A\"], amounts = [3,2,4], sku = \"A\" → 7",
+    "signature": "static int quantity(String[] keys, int[] amounts, String sku)",
+    "hints": [
+      "One key may occur multiple times. Use a structure that can associate keys with quantities.",
+      "Maintain a running total per SKU.",
+      "Map.merge combines a value with a previous value, while getOrDefault handles missing keys."
+    ],
+    "explain": "merge inserts a missing key or combines its old quantity with the new quantity. Finally retrieve the total for the desired SKU.",
+    "complexity": "Expected O(n) time, O(k) space for k distinct SKUs.",
+    "starter": "import java.util.*;\nimport java.util.stream.*;\n\nclass Solution {\n    static int quantity(String[] keys, int[] amounts, String sku) {\n        // Write your implementation here\n        throw new UnsupportedOperationException(\"TODO\");\n    }\n}",
+    "solution": "import java.util.*;\nimport java.util.stream.*;\n\nclass Solution {\n    static int quantity(String[] keys, int[] amounts, String sku) {\n        Map<String, Integer> totals = new HashMap<>();\n        for (int i = 0; i < keys.length; i++) {\n            totals.merge(keys[i], amounts[i], Integer::sum);\n        }\n        return totals.getOrDefault(sku, 0);\n    }\n}"
+  },
+  {
+    "id": "record-patterns",
+    "v": 21,
+    "level": "Intermediate",
+    "title": "Calculate delivery costs",
+    "topic": "Record patterns",
+    "task": "A list holds boxed Parcel(weight) records, positive integer weights, or unrelated values. Sum the weights of Parcel records only. The Parcel record is provided in the starter.",
+    "context": "Dispatch and warehouse systems: safely unpack typed events.",
+    "example": "[new Parcel(3), \"skip\", new Parcel(5)] → 8",
+    "signature": "static int parcelWeight(List<Object> events)",
+    "hints": [
+      "Filter by type rather than casting every object.",
+      "Java 21 record patterns can destructure records.",
+      "Try event instanceof Parcel(int weight)."
+    ],
+    "explain": "A record pattern tests the type and binds its component in one step, avoiding a manual cast.",
+    "complexity": "O(n) time, O(1) auxiliary space.",
+    "starter": "import java.util.*;\nimport java.util.stream.*;\nrecord Parcel(int weight) {}\n\nclass Solution {\n    static int parcelWeight(List<Object> events) {\n        // Write your implementation here\n        throw new UnsupportedOperationException(\"TODO\");\n    }\n}",
+    "solution": "import java.util.*;\nimport java.util.stream.*;\nrecord Parcel(int weight) {}\n\nclass Solution {\n    static int parcelWeight(List<Object> events) {\n        int sum = 0;\n        for (Object event : events) {\n            if (event instanceof Parcel(int weight)) sum += weight;\n        }\n        return sum;\n    }\n}"
+  },
+  {
+    "id": "virtual",
+    "v": 21,
+    "level": "Advanced",
+    "title": "Bound concurrent service calls",
+    "topic": "Virtual threads",
+    "task": "Given non-null Callable<Integer> tasks, execute them using virtual threads and sum their results in input order. Allow at most two tasks inside call() at any moment. Propagate failures; assume tasks eventually finish.",
+    "context": "Backend aggregation: use lightweight threads while protecting a downstream service.",
+    "example": "tasks returning [2, 3, 4] → 9; at most 2 active calls",
+    "signature": "static int aggregate(List<Callable<Integer>> calls) throws Exception",
+    "hints": [
+      "Virtual threads allow blocking I/O without manually managing a large platform-thread pool.",
+      "Limit downstream work with a semaphore and always release permits in finally.",
+      "Submit callables to a virtual-thread-per-task executor; get results from futures."
+    ],
+    "explain": "Each task acquires a permit before entering the downstream call and releases it on exit even if the call fails. The executor closes after its tasks terminate. Production code also needs deadlines/cancellation.",
+    "complexity": "O(n) work plus task costs; O(n) futures; concurrency bounded to 2 calls.",
+    "starter": "import java.util.*;\nimport java.util.stream.*;\nimport java.util.concurrent.*;\n\nclass Solution {\n    static int aggregate(List<Callable<Integer>> calls) throws Exception {\n        // Write your implementation here\n        throw new UnsupportedOperationException(\"TODO\");\n    }\n}",
+    "solution": "import java.util.*;\nimport java.util.stream.*;\nimport java.util.concurrent.*;\n\nclass Solution {\n    static int aggregate(List<Callable<Integer>> calls) throws Exception {\n        Semaphore permits = new Semaphore(2);\n        try (var pool = Executors.newVirtualThreadPerTaskExecutor()) {\n            List<Future<Integer>> results = new ArrayList<>();\n            for (var call : calls) {\n                results.add(pool.submit(() -> {\n                    permits.acquire();\n                    try { return call.call(); }\n                    finally { permits.release(); }\n                }));\n            }\n            int sum = 0;\n            for (var result : results) sum += result.get();\n            return sum;\n        }\n    }\n}"
+  },
+  {
+    "id": "streams",
+    "v": 8,
+    "level": "Beginner",
+    "title": "Summarize positive order totals",
+    "topic": "Streams",
+    "task": "Return the sum of strictly positive integer totals. Treat zero and negatives as excluded; assume no overflow.",
+    "context": "Order reporting: remove reversals and zero-value transactions.",
+    "example": "[5,-3,0,7] → 12",
+    "signature": "static int positiveTotal(List<Integer> amounts)",
+    "hints": [
+      "Which totals should be included?",
+      "Use a stream filter.",
+      "Use mapToInt before sum."
+    ],
+    "explain": "Filtering retains positive values; mapToInt converts boxes to primitive ints and sum aggregates.",
+    "complexity": "O(n) time, O(1) auxiliary space.",
+    "starter": "import java.util.*;\nimport java.util.stream.*;\n\nclass Solution {\n    static int positiveTotal(List<Integer> amounts) {\n        // Write your implementation here\n        throw new UnsupportedOperationException(\"TODO\");\n    }\n}",
+    "solution": "import java.util.*;\nimport java.util.stream.*;\n\nclass Solution {\n    static int positiveTotal(List<Integer> amounts) {\n        return amounts.stream().filter(x -> x > 0).mapToInt(Integer::intValue).sum();\n    }\n}"
+  },
+  {
+    "id": "grouping",
+    "v": 8,
+    "level": "Intermediate",
+    "title": "Group orders by first letter",
+    "topic": "Collectors",
+    "task": "Given a list of nonempty order codes, return frequency by uppercase first character.",
+    "context": "Build a report on order code prefixes.",
+    "example": "[\"A1\",\"b3\",\"A2\"] → {A=2, B=1}",
+    "signature": "static Map<Character, Long> report(List<String> codes)",
+    "hints": [
+      "Extract a category from each code.",
+      "Collectors.groupingBy can create one group per category.",
+      "Use counting() as the downstream collector."
+    ],
+    "explain": "groupingBy extracts a key and counting aggregates the occurrences without collecting every group into lists.",
+    "complexity": "Expected O(n) time, O(k) space.",
+    "starter": "import java.util.*;\nimport java.util.stream.*;\n\nclass Solution {\n    static Map<Character, Long> report(List<String> codes) {\n        // Write your implementation here\n        throw new UnsupportedOperationException(\"TODO\");\n    }\n}",
+    "solution": "import java.util.*;\nimport java.util.stream.*;\n\nclass Solution {\n    static Map<Character, Long> report(List<String> codes) {\n        return codes.stream().collect(Collectors.groupingBy(\n            x -> Character.toUpperCase(x.charAt(0)), Collectors.counting()));\n    }\n}"
+  },
+  {
+    "id": "future8",
+    "v": 8,
+    "level": "Advanced",
+    "title": "Combine independent service responses",
+    "topic": "CompletableFuture",
+    "task": "Combine two CompletableFuture<Integer> results into a future containing their sum. Do not call get or join in the method.",
+    "context": "Service integration: compose asynchronous results without blocking the caller.",
+    "example": "completedFuture(4), completedFuture(9) → future of 13",
+    "signature": "static CompletableFuture<Integer> sum(CompletableFuture<Integer> a, CompletableFuture<Integer> b)",
+    "hints": [
+      "Do not block to extract the input values.",
+      "A combined stage can depend on two futures.",
+      "thenCombine accepts another future and a BiFunction."
+    ],
+    "explain": "thenCombine completes when both inputs complete successfully and propagates exceptional completion.",
+    "complexity": "O(1) stage setup, completion depends on the inputs.",
+    "starter": "import java.util.*;\nimport java.util.stream.*;\nimport java.util.concurrent.*;\n\nclass Solution {\n    static CompletableFuture<Integer> sum(CompletableFuture<Integer> a, CompletableFuture<Integer> b) {\n        // Write your implementation here\n        throw new UnsupportedOperationException(\"TODO\");\n    }\n}",
+    "solution": "import java.util.*;\nimport java.util.stream.*;\nimport java.util.concurrent.*;\n\nclass Solution {\n    static CompletableFuture<Integer> sum(CompletableFuture<Integer> a, CompletableFuture<Integer> b) {\n        return a.thenCombine(b, Integer::sum);\n    }\n}"
+  },
+  {
+    "id": "strip11",
+    "v": 11,
+    "level": "Beginner",
+    "title": "Clean imported customer names",
+    "topic": "String.strip",
+    "task": "Trim Unicode whitespace according to String.strip, discard blank names, and keep the original order. Inputs are non-null.",
+    "context": "Clean customer profile imports before validation.",
+    "example": "[\"  Ada \", \"   \", \" Bob\"] → [\"Ada\",\"Bob\"]",
+    "signature": "static List<String> clean(List<String> names)",
+    "hints": [
+      "Trim each name before assessing it.",
+      "String.strip and isBlank were introduced in Java 11.",
+      "Combine map, filter and collect."
+    ],
+    "explain": "strip uses Java whitespace classification, unlike the older trim method. isBlank detects empty or whitespace-only strings.",
+    "complexity": "O(total characters) time plus output storage.",
+    "starter": "import java.util.*;\nimport java.util.stream.*;\n\nclass Solution {\n    static List<String> clean(List<String> names) {\n        // Write your implementation here\n        throw new UnsupportedOperationException(\"TODO\");\n    }\n}",
+    "solution": "import java.util.*;\nimport java.util.stream.*;\n\nclass Solution {\n    static List<String> clean(List<String> names) {\n        return names.stream().map(String::strip).filter(s -> !s.isBlank()).collect(Collectors.toList());\n    }\n}"
+  },
+  {
+    "id": "lines11",
+    "v": 11,
+    "level": "Intermediate",
+    "title": "Count error lines in logs",
+    "topic": "String.lines",
+    "task": "Return the number of lines beginning with ERROR: after stripping leading/trailing Java whitespace.",
+    "context": "Log analysis: count failed service operations.",
+    "example": "\"INFO: ok\\n ERROR: timeout\\nERROR: fail\" → 2",
+    "signature": "static long errors(String log)",
+    "hints": [
+      "Do not split on only one kind of newline.",
+      "String.lines returns a stream of lines.",
+      "Strip each line, filter the prefix, count matches."
+    ],
+    "explain": "lines handles common line terminators and returns a stream. Filter on the prefix after stripping.",
+    "complexity": "O(log length) time, stream processes lines incrementally.",
+    "starter": "import java.util.*;\nimport java.util.stream.*;\n\nclass Solution {\n    static long errors(String log) {\n        // Write your implementation here\n        throw new UnsupportedOperationException(\"TODO\");\n    }\n}",
+    "solution": "import java.util.*;\nimport java.util.stream.*;\n\nclass Solution {\n    static long errors(String log) {\n        return log.lines().map(String::strip).filter(s -> s.startsWith(\"ERROR:\")).count();\n    }\n}"
+  },
+  {
+    "id": "optional11",
+    "v": 11,
+    "level": "Advanced",
+    "title": "Select an available service endpoint",
+    "topic": "Optional.or",
+    "task": "Use three non-null Optional<String> values. Return the first present value, or throw NoSuchElementException if all are empty. Prefer lazy Optional composition.",
+    "context": "Fallback configuration: primary, secondary and default service route.",
+    "example": "empty, of(\"backup\"), of(\"default\") → \"backup\"",
+    "signature": "static String choose(Optional<String> primary, Optional<String> backup, Optional<String> fallback)",
+    "hints": [
+      "An optional represents presence or absence.",
+      "Optional.or invokes the supplier only when empty.",
+      "Chain or and terminate with orElseThrow."
+    ],
+    "explain": "Each supplier is evaluated only if the preceding Optional is empty. The no-argument orElseThrow is available in Java 10+.",
+    "complexity": "O(1) time and auxiliary space.",
+    "starter": "import java.util.*;\nimport java.util.stream.*;\n\nclass Solution {\n    static String choose(Optional<String> primary, Optional<String> backup, Optional<String> fallback) {\n        // Write your implementation here\n        throw new UnsupportedOperationException(\"TODO\");\n    }\n}",
+    "solution": "import java.util.*;\nimport java.util.stream.*;\n\nclass Solution {\n    static String choose(Optional<String> primary, Optional<String> backup, Optional<String> fallback) {\n        return primary.or(() -> backup).or(() -> fallback).orElseThrow();\n    }\n}"
+  },
+  {
+    "id": "records17",
+    "v": 17,
+    "level": "Beginner",
+    "title": "Calculate invoice totals",
+    "topic": "Records",
+    "task": "Given immutable Line(price, qty) records, calculate their total price times quantity. Assume nonnegative integers and no overflow.",
+    "context": "Model and sum invoice line items.",
+    "example": "[new Line(3,2), new Line(4,1)] → 10",
+    "signature": "static int invoice(List<Line> lines)",
+    "hints": [
+      "A record generates component accessors.",
+      "Multiply price by quantity for each line.",
+      "mapToInt followed by sum."
+    ],
+    "explain": "Records give concise transparent data carriers. Accessors expose the components without mutable setters.",
+    "complexity": "O(n) time, O(1) auxiliary space.",
+    "starter": "import java.util.*;\nimport java.util.stream.*;\nrecord Line(int price, int qty) {}\n\nclass Solution {\n    static int invoice(List<Line> lines) {\n        // Write your implementation here\n        throw new UnsupportedOperationException(\"TODO\");\n    }\n}",
+    "solution": "import java.util.*;\nimport java.util.stream.*;\nrecord Line(int price, int qty) {}\n\nclass Solution {\n    static int invoice(List<Line> lines) {\n        return lines.stream().mapToInt(l -> l.price() * l.qty()).sum();\n    }\n}"
+  },
+  {
+    "id": "sealed17",
+    "v": 17,
+    "level": "Intermediate",
+    "title": "Route known payment events",
+    "topic": "Sealed types",
+    "task": "Payment is a sealed interface with Card and Wire implementations. Return \"card\" for Card and \"wire\" for Wire. Reject null.",
+    "context": "Restrict domain events to known types.",
+    "example": "new Card() → \"card\"",
+    "signature": "static String route(Payment payment)",
+    "hints": [
+      "Sealed types restrict the set of implementations.",
+      "Use instanceof checks compatible with Java 17.",
+      "Avoid pattern switch, which was not final in Java 17."
+    ],
+    "explain": "The sealed interface defines the allowed implementations; type tests route the known payment event types.",
+    "complexity": "O(1) time and space.",
+    "starter": "import java.util.*;\nimport java.util.stream.*;\nsealed interface Payment permits Card, Wire {}\nfinal class Card implements Payment {}\nfinal class Wire implements Payment {}\n\nclass Solution {\n    static String route(Payment payment) {\n        // Write your implementation here\n        throw new UnsupportedOperationException(\"TODO\");\n    }\n}",
+    "solution": "import java.util.*;\nimport java.util.stream.*;\nsealed interface Payment permits Card, Wire {}\nfinal class Card implements Payment {}\nfinal class Wire implements Payment {}\n\nclass Solution {\n    static String route(Payment payment) {\n        Objects.requireNonNull(payment);\n        if (payment instanceof Card) return \"card\";\n        if (payment instanceof Wire) return \"wire\";\n        throw new IllegalArgumentException(\"Unsupported type\");\n    }\n}"
+  },
+  {
+    "id": "hex17",
+    "v": 17,
+    "level": "Advanced",
+    "title": "Encode a binary audit token",
+    "topic": "HexFormat",
+    "task": "Convert a byte array to lowercase hexadecimal and back, returning true if the decoded bytes equal the original. Use the Java 17 HexFormat API.",
+    "context": "Audit identifiers: create a readable reversible representation of binary data.",
+    "example": "[0,15,-1] → true (encoded \"000fff\")",
+    "signature": "static boolean roundTrip(byte[] token)",
+    "hints": [
+      "Use a standard conversion rather than hand-written nibble arithmetic.",
+      "HexFormat is available in Java 17.",
+      "Array equality requires Arrays.equals, not ==."
+    ],
+    "explain": "HexFormat encodes every byte as two hex digits; parseHex reverses this representation. Arrays.equals compares contents.",
+    "complexity": "O(n) time and space.",
+    "starter": "import java.util.*;\nimport java.util.stream.*;\n\nclass Solution {\n    static boolean roundTrip(byte[] token) {\n        // Write your implementation here\n        throw new UnsupportedOperationException(\"TODO\");\n    }\n}",
+    "solution": "import java.util.*;\nimport java.util.stream.*;\n\nclass Solution {\n    static boolean roundTrip(byte[] token) {\n        HexFormat format = HexFormat.of();\n        String encoded = format.formatHex(token);\n        byte[] decoded = format.parseHex(encoded);\n        return Arrays.equals(token, decoded);\n    }\n}"
+  },
+  {
+    "id": "normalize25",
+    "v": 25,
+    "level": "Beginner",
+    "title": "Normalize request labels",
+    "topic": "Strings / collections",
+    "task": "Normalize non-null labels by trimming Java whitespace and lowercasing with Locale.ROOT. Remove duplicates, retaining first occurrence.",
+    "context": "Normalize service labels consistently across locales.",
+    "example": "[\"  API \",\"api\",\"DB\"] → [\"api\",\"db\"]",
+    "signature": "static List<String> normalize(List<String> labels)",
+    "hints": [
+      "Normalize case independent of the system locale.",
+      "Apply distinct after normalization.",
+      "Stream.toList is compatible with Java 25."
+    ],
+    "explain": "This exercise uses standard APIs supported by Java 25, rather than introducing a new Java 25 feature. distinct retains encounter order for ordered streams.",
+    "complexity": "Expected O(n) operations plus string processing and O(k) memory.",
+    "starter": "import java.util.*;\nimport java.util.stream.*;\n\nclass Solution {\n    static List<String> normalize(List<String> labels) {\n        // Write your implementation here\n        throw new UnsupportedOperationException(\"TODO\");\n    }\n}",
+    "solution": "import java.util.*;\nimport java.util.stream.*;\n\nclass Solution {\n    static List<String> normalize(List<String> labels) {\n        return labels.stream().map(String::strip).map(s -> s.toLowerCase(Locale.ROOT)).distinct().toList();\n    }\n}"
+  },
+  {
+    "id": "scoped25",
+    "v": 25,
+    "level": "Intermediate",
+    "title": "Read request metadata within a scope",
+    "topic": "ScopedValue",
+    "task": "Execute a non-null Supplier<String> with a supplied tenant ID bound to TENANT. The supplier may read TENANT.get(). Return its result.",
+    "context": "Request-scoped data without passing tenant context down every call.",
+    "example": "tenant=\"north\", supplier=TENANT::get → \"north\"",
+    "signature": "static String runForTenant(String tenant, java.util.function.Supplier<String> action)",
+    "hints": [
+      "A scoped value has a bounded dynamic scope.",
+      "ScopedValue.where binds a key to a value.",
+      "Use call with a method reference to execute and return the supplier result."
+    ],
+    "explain": "ScopedValue is final in Java 25. The binding exists during call and is restored after it completes; this is not a global mutable variable.",
+    "complexity": "O(1) binding overhead plus the supplied action cost.",
+    "starter": "import java.util.*;\nimport java.util.stream.*;\n\nclass Solution {\n    static final ScopedValue<String> TENANT = ScopedValue.newInstance();\n    static String runForTenant(String tenant, java.util.function.Supplier<String> action) {\n        // Write your implementation here\n        throw new UnsupportedOperationException(\"TODO\");\n    }\n}",
+    "solution": "import java.util.*;\nimport java.util.stream.*;\n\nclass Solution {\n    static final ScopedValue<String> TENANT = ScopedValue.newInstance();\n    static String runForTenant(String tenant, java.util.function.Supplier<String> action) {\n        return ScopedValue.where(TENANT, tenant).call(action::get);\n    }\n}"
+  },
+  {
+    "id": "scope25nest",
+    "v": 25,
+    "level": "Advanced",
+    "title": "Isolate nested tenant contexts",
+    "topic": "ScopedValue",
+    "task": "Bind an outer tenant, execute a nested tenant binding and return \"outer/inner/outer\" using TENANT.get() at each point. Values are non-null.",
+    "context": "Multi-tenant services: prove a nested operation does not leak request context.",
+    "example": "outer=\"north\", inner=\"south\" → \"north/south/north\"",
+    "signature": "static String nested(String outer, String inner)",
+    "hints": [
+      "A nested scoped binding temporarily shadows the outer binding.",
+      "Read the outer value before and after the nested call.",
+      "Use ScopedValue.where(TENANT, inner).call(TENANT::get)."
+    ],
+    "explain": "The inner call shadows the outer binding only during its dynamic extent. On return, TENANT.get again reads the outer value. Validate with a Java 25 runtime before publication.",
+    "complexity": "O(1) operations plus output string size.",
+    "starter": "import java.util.*;\nimport java.util.stream.*;\n\nclass Solution {\n    static final ScopedValue<String> TENANT = ScopedValue.newInstance();\n    static String nested(String outer, String inner) {\n        // Write your implementation here\n        throw new UnsupportedOperationException(\"TODO\");\n    }\n}",
+    "solution": "import java.util.*;\nimport java.util.stream.*;\n\nclass Solution {\n    static final ScopedValue<String> TENANT = ScopedValue.newInstance();\n    static String nested(String outer, String inner) {\n        return ScopedValue.where(TENANT, outer).call(() -> {\n            String before = TENANT.get();\n            String inside = ScopedValue.where(TENANT, inner).call(TENANT::get);\n            return before + \"/\" + inside + \"/\" + TENANT.get();\n        });\n    }\n}"
+  }
+]

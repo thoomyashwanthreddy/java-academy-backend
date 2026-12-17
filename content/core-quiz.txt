@@ -1,0 +1,91 @@
+java-basics
+What is a class file primarily composed of?|Bytecode and metadata|Native OS-specific instructions only|SQL records|Java source comments
+Which tool disassembles Java class files?|javap|java -jar only|psql|npm
+What method is a conventional Java class entry point?|public static void main(String[] args)|private int start()|public void main(int x)|public static String run()
+What does a JDK include?|Development tools and runtime components|Only a database|Only a text editor|Only class files
+Why may bytecode still be non-portable in practice?|Native dependencies and runtime compatibility|Bytecode always specifies screen size|All source uses SQL|JVMs reject UTF-8
+Which stage verifies bytecode validity?|Class loading and linking verification|HTML rendering|SQL transaction rollback|HTTP caching
+java-types
+What does 5/2 evaluate to in Java int arithmetic?|2|2.5|3|Compilation error
+Which type stores true or false?|boolean|int|String only|char
+What happens when calling a method on null?|NullPointerException|Always returns zero|Compiler always rejects|Creates an object
+What is the output of 2 + 3 + "x"?|5x|23x|x5|Compilation error
+Which declaration uses a primitive?|int count = 5;|Integer count = 5;|String name = "5";|BigDecimal count = BigDecimal.ONE;
+Why can double be problematic for money?|Binary approximation of decimal fractions|It cannot hold positive numbers|It is always an integer|It has infinite accuracy
+control-flow
+When is the body of a while loop executed?|While its condition evaluates true|Exactly once always|Only when false|Only after break
+What does continue do inside a loop?|Skips remaining current iteration|Exits the method|Restarts program|Exits every loop
+What does break do in the nearest loop?|Exits that loop|Skips one statement only|Returns a value automatically|Increments counter
+What prints for for(int i=0;i<3;i++) System.out.print(i)?|012|123|0123|321
+Which construct selects among discrete matching cases?|switch|try only|package|import
+What can happen when array bounds are exceeded?|ArrayIndexOutOfBoundsException|Always returns null|Silently resizes array|Compiler always prevents it
+methods
+Can Java overload methods using only a different return type?|No|Yes always|Only static methods|Only final methods
+How are Java arguments passed?|By value, including references|By reference always|By name|By SQL transaction
+What happens if a method reassigns its reference parameter?|Caller variable remains unchanged|Caller variable points to new object|Object is always deleted|Compiler always rejects
+Why extract a pure calculation into a method?|Testability and reuse|Force global state|Avoid all allocation|Eliminate inputs
+Which statement returns a result from a non-void method?|return value;|break value;|continue value;|throw value; for any value
+What prints if a method increments its copied int parameter from 5 to 6 and caller prints original?|5|6|0|Compilation error
+oop
+What does encapsulation protect?|Object invariants through controlled access|All resources from all callers automatically|Network requests|Database passwords automatically
+What allows a superclass reference to dispatch to an overridden instance method?|Runtime polymorphism|Method overloading alone|Static import|Casting primitives
+Can an interface declare behavior contracts implemented by multiple classes?|Yes|No|Only final classes|Only records
+Why favor composition for interchangeable collaborators?|Separate responsibilities and behavior|Force inheritance hierarchies|Remove every interface|Disable unit tests
+What does private access primarily restrict?|Member accessibility to the declaring class context|Object allocation|Network permission|Method arguments
+What is a common substitution principle goal?|Subtype honors base contract|Every subtype overrides every field|Always cast to Object|Use only static methods
+exceptions
+Which block is used for cleanup regardless of normal or exceptional exit in ordinary execution?|finally|catch only|switch|synchronized only
+What is a checked exception generally required to be?|Caught or declared|Converted to null always|Ignored|Printed automatically
+Why preserve the cause when wrapping an exception?|Retain diagnostic context|Avoid stack traces everywhere|Hide all failures|Change return type
+Which statement signals an exception?|throw new IllegalArgumentException();|return new IllegalArgumentException();|break new IllegalArgumentException();|import IllegalArgumentException;
+What does try-with-resources close?|AutoCloseable resources|Every object in heap|Every open network request globally|All JVM threads
+Why avoid catch(Exception e) with empty body?|It hides failures|It prevents compilation always|It shuts down JVM|It closes all database connections
+file-io
+Which Java API represents a filesystem path?|Path|StringBuilder|HashMap|BigDecimal
+What should close a streaming file read?|Try-with-resources|Garbage collection immediately|An SQL commit|A CSS event
+Why specify a charset for text?|Avoid platform-dependent decoding|Encrypt data|Change file ownership|Prevent all IO exceptions
+Which tool reads small file text conveniently?|Files.readString|Integer.parseInt|Thread.sleep|List.of
+Why avoid reading huge files entirely into memory?|Memory pressure|Files cannot hold large text|JVM has no streams|It is always faster to load all
+Which exception often signals filesystem failure?|IOException|NumberFormatException|ArithmeticException|ClassCastException only
+strings
+What does "a".equals(new String("a")) evaluate to?|true|false|null|Compilation error
+What does == compare for two String reference variables?|Reference identity|Text content always|String length|Hash table size
+What is StringBuilder useful for?|Building mutable text efficiently|Thread-safe synchronization always|Parsing SQL automatically|Encrypting passwords
+What does "abc".substring(1) return?|bc|ab|a|abc
+What is the result of "Java".length()?|4|3|5|0
+What happens to a String when calling toUpperCase()?|A result is returned; original remains unchanged|Original mutates|It becomes null|It always throws
+collections
+Which collection maps keys to values?|Map|Set|List only|Queue only
+Which collection prevents duplicate elements by equality?|Set|ArrayList|LinkedList|Array
+What should equal HashMap keys have?|Same hashCode|Different hashCode|Same reference always|Same toString always
+Why avoid mutating fields used by a map key's hashCode?|Lookup may fail after mutation|Maps reject all mutable types at compile time|It clears the entire JVM|It creates duplicate arrays always
+What is the typical goal of a LinkedHashMap?|Predictable iteration order|Sorted keys always|No keys|Automatic locking
+What does new HashSet<>(List.of(1,1,2)).size() return?|2|3|1|0
+generics-enums-records
+What does List<String> help enforce?|Compile-time element type constraints|Always non-null elements|Thread safety|Sorted order
+What does an enum represent?|A fixed set of named constants|An unlimited integer sequence only|A database table by itself|A mutable String
+Why use a record for a simple data carrier?|Concise constructor/accessors/value semantics|All nested objects become deeply immutable|It supports arbitrary mutable instance fields|It replaces all services
+What does ? extends Number allow for a List reference?|Reading values as Number|Adding arbitrary Number safely|Adding String|Always modifying the list
+What is generic type erasure broadly?|Most type parameters are erased in runtime representation|All source is deleted|All objects are strings|Generics fail at runtime always
+Which record accessor convention is typical for component name?|name()|getName() only|setName()|fetch_name()
+spring-di
+What is dependency injection?|Dependencies supplied rather than constructed internally|SQL injection|A browser hook|A network request
+What creates Spring-managed objects?|Application context|PostgreSQL only|React|javac only
+Why depend on an interface when implementations vary?|Replace implementation without changing consumer contract|Avoid every method|Force network calls|Store secrets
+What is component scanning for?|Discover candidate managed components|Scan all DB rows|Browser rendering|Compile SQL
+What does Boot auto-configuration use?|Classpath conditions and configuration|Random bean creation|Only static HTML|Every dependency regardless of conditions
+What should a service unit test often use?|Explicit collaborators or test doubles|Production credentials|A public database|A browser-only check
+http-rest
+What method normally retrieves a resource?|GET|POST|TRACE for every API|DELETE
+Which status means successful response with no body?|204|201|401|500
+What describes request body representation?|Content-Type|Origin|Location|Host
+Which status generally means not found?|404|200|201|304
+What makes a REST contract predictable?|Documented methods statuses and schemas|Unspecified fields|Always HTTP 200|Changing paths daily
+What is a safe HTTP method intended to do?|Read without requesting state mutation|Always update records|Delete all resources|Create credentials
+jpa-transactions
+What state describes an entity attached to the context?|Managed|Always transient|Always removed|Detached only
+What is dirty checking?|Detect changes to managed entity state|Check HTML syntax|Validate password|Measure HTTP latency
+What does rollback do?|Undo transaction changes|Commit pending work|Create new table always|Disable JPA
+What annotation defines a JPA entity?|Entity|Service|RestController|Bean only
+What is a detached entity?|An entity not managed by current context|Always deleted|Never has an ID|A JDBC driver
+Why avoid transactions that span long external calls?|Resource contention and long lock durations|They cannot compile|They cannot return JSON|They remove entity IDs

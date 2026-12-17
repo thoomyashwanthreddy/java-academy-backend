@@ -1,0 +1,43 @@
+java-basics|From source to running program|Source: Main.java contains Java statements;javac: compiles source into bytecode;Class loader: finds and loads classes;JVM: verifies and executes bytecode;Output: program writes to console
+java-types|Values and references|Primitive: stores a scalar value;Copy: assignment copies that value;Reference: identifies an object;Heap object: may be shared by two references
+control-flow|Choose and repeat|Condition: evaluate boolean expression;Branch: choose matching code path;Loop: repeat while condition permits;Exit: continue after the block
+methods|Method call and value passing|Caller: evaluates argument expressions;Stack frame: parameters receive copied values;Method: executes statements;Return: delivers result to caller
+oop|Object composition and polymorphism|Interface: defines behavior contract;Implementation A: fulfills contract;Implementation B: fulfills same contract;Caller: invokes behavior through interface
+exceptions|Propagation and cleanup|Try: perform operation;Throw: signal failure;Catch: handle matching exception;Finally: execute cleanup
+file-io|Resource lifetime|Path: identify file;Open: acquire reader or stream;Read/write: process file content;Close: try-with-resources releases handle
+strings|Immutable text changes|String: original value;Operation: concatenate or transform;New value: result may be new string;Original: unchanged
+collections|Hash-based lookup|Key: compute hashCode;Bucket: select candidate bucket;Equality: compare candidate keys;Value: return matching mapping
+generics-enums-records|Type-safe modeling|Generic type: constrain allowed values;Enum: fixed domain choices;Record: data carrier;Compiler: checks type usage
+streams-lambdas|Lazy pipeline|Source: collection or generator;Filter: keep matching elements;Map: transform elements;Terminal: execute and collect or reduce
+threads|Concurrent execution|Thread A: starts task;Thread B: starts another;Shared state: synchronize access;Join: wait for task completion
+spring-di|Dependency injection|Application context: discovers beans;Constructor: declares dependencies;Container: resolves and injects bean;Service: operates using injected dependency
+http-rest|Request-response contract|Client: method, URI, headers, body;Router: map to resource handler;Service: validate and process;Response: status, headers, representation
+jpa-transactions|Persistence lifecycle|Transient: new entity;Managed: associated with context;Flush: synchronize changes to database;Commit: finalize transaction
+sql-relations|Relational lookup|Table A: primary key;Table B: foreign key;Join: match related rows;Result: project selected columns
+events|Asynchronous delivery|Producer: publish event;Broker: persist or route event;Consumer: handle delivery;Ack: record successful handling
+maven-ci|Continuous integration|Commit: change source;Build: compile and resolve dependencies;Test: execute checks;Artifact: package verified output
+docker|Container deployment|Dockerfile: declare image build;Image: packaged filesystem;Container: run image with runtime settings;Orchestrator: reconcile desired instances
+aws-foundations|Cloud service boundaries|Client: invoke endpoint;Compute: execute application;Data store: persistent state;IAM/monitoring: access and signals
+strategy-design|Strategy dispatch|Caller: chooses behavior;Strategy interface: stable contract;Concrete strategy: executes chosen policy;Result: returned to caller
+test-observe|Verify and observe|Unit test: isolate behavior;Integration test: verify collaborations;Runtime signals: metrics/logs/traces;Diagnosis: correlate evidence
+spring-configuration|Externalized configuration|Default config: packaged values;Environment: override by deployment;Binder: map and validate typed settings;Bean: receives configuration
+spring-bean-lifecycle|Bean lifecycle|Definition: register bean metadata;Instantiate: create dependencies;Initialize: callbacks and processors;Use: service requests;Destroy: shutdown callback
+spring-web-mvc|Spring MVC request flow|DispatcherServlet: receives request;HandlerMapping: select controller;Controller: bind and validate input;Service: business use case;Converter: serialize response
+spring-validation-errors|Validation and error mapping|DTO: incoming fields;Bean validation: enforce constraints;Controller advice: handle failure;Problem response: safe client-facing detail
+spring-security|Authentication and authorization|Request: credentials or token;Security filter: authenticate;Security context: principal;Authorization: evaluate permissions;Handler: only permitted access
+spring-testing|Spring test levels|Unit: test isolated code;Slice: configure selected framework layer;Integration: load collaborating components;Assertions: verify behavior
+spring-actuator|Operational health|Application: emit metrics and health;Actuator: expose configured endpoints;Monitor: collect signals;Alert: notify owner
+rest-resource-design|Resource-oriented API|Resource: stable noun and identifier;HTTP method: intended operation;Handler: execute use case;Status/representation: communicate outcome
+rest-dto-contracts|DTO boundary|JSON: client payload;Request DTO: validate allowed fields;Domain: enforce invariants;Response DTO: expose safe representation
+rest-pagination|Page navigation|Client: limit and cursor/page;Query: deterministic ordering;Slice: fetch bounded results;Metadata: next cursor or page
+rest-errors|API error contract|Request: invalid operation;Domain: typed failure;Exception mapper: choose status;Problem body: safe actionable error
+rest-idempotency|Safe repeat handling|Request: idempotency key;Store: check existing operation;Execute: only when new;Repeat: reuse recorded result
+rest-api-testing|API test flow|Fixture: controlled state;HTTP: submit real request;Assert: status and response;Verify: resulting state
+rest-caching|Conditional HTTP requests|GET: resource request;Response: ETag and cache policy;Conditional GET: If-None-Match;Validate: 304 or fresh body
+jpa-entity-mapping|Entity/table mapping|Domain entity: persistent fields;Identifier: primary key;ORM mapping: translate field values;Table: rows and constraints
+jpa-relationships|Owning and inverse sides|Parent: domain association;Child: owning foreign key;ORM: map both sides;Database: enforce relation
+jpa-fetching-nplusone|N+1 query pattern|Root query: fetch parent list;Lazy access: trigger child query per parent;Fetch plan: join or batch where suitable;Result: bounded query count
+jpa-transaction-boundaries|Transaction boundary|Service: begin transaction;Repository: managed data access;Flush/commit: persist valid changes;Rollback: on configured failure
+jpa-queries|Query execution|Repository: typed query;Parameters: bind inputs;ORM: translate or execute SQL;Result: DTO or entity
+jpa-locking|Optimistic conflict handling|Reader A: version 1;Reader B: version 1;Update A: increments version;Update B: version mismatch, conflict
+jpa-performance-migrations|Safe schema and performance change|Measure: query plan and latency;Migration: additive compatible schema;Backfill: controlled batches;Validate: constraints and regression checks
