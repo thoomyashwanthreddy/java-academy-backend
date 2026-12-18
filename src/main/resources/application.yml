@@ -14,7 +14,10 @@ spring:
       ddl-auto: validate
     open-in-view: false
 server:
-  port: ${SERVER_PORT:8080}
+  compression:
+    enabled: true
+    mime-types: application/json,text/html,text/plain,text/css,application/javascript
+  port: ${SERVER_PORT:${PORT:8080}}
   error:
     include-message: never
 management:
@@ -41,3 +44,11 @@ academy:
   ai-alt-model: ${AI_ALT_MODEL:}
   ai-alt-base-url: ${AI_ALT_BASE_URL:}
   ai-alt-name: ${AI_ALT_NAME:Alternative provider}
+  public-frontend-url: ${PUBLIC_FRONTEND_URL:http://localhost:3000}
+  public-backend-url: ${PUBLIC_BACKEND_URL:http://localhost:8080}
+  mail-key: ${RESEND_API_KEY:}
+  mail-from: ${VERIFICATION_FROM:}
+  google-id: ${GOOGLE_CLIENT_ID:}
+  google-secret: ${GOOGLE_CLIENT_SECRET:}
+  github-id: ${GITHUB_CLIENT_ID:}
+  github-secret: ${GITHUB_CLIENT_SECRET:}

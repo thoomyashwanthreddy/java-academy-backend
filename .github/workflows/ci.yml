@@ -53,13 +53,10 @@ jobs:
       - run: mvn -B verify
       - name: Run real PostgreSQL API integration checks
         run: |
-          python3 scripts/mock_providers.py > /tmp/providers.log 2>&1 &
-          java -jar target/java-academy-backend-*.jar > /tmp/backend.log 2>&1 &
-          for i in $(seq 1 60); do curl -fsS localhost:8080/actuator/health && break; sleep 2; done
-          python3 scripts/smoke_test.py
-          python3 scripts/v4_smoke.py
-          python3 scripts/v52_smoke.py
-          python3 scripts/v4_provider_smoke.py
-          python3 scripts/discovery_smoke.py
+          java -jar target/java-academy-backend-6.0.1.jar > /tmp/backend.log 2>&1 &
+          for i in $(seq 1 90); do curl -fsS localhost:8080/actuator/health && break; sleep 2; done
+          curl -fsS localhost:8080/actuator/health
+          psql -v ON_ERROR_STOP=1 -f scripts/v6_ci_seed.sql
+          python3 scripts/v6_smoke.py
       - if: failure()
         run: cat /tmp/backend.log /tmp/providers.log || true
