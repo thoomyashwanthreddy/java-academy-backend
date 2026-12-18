@@ -18,22 +18,22 @@ public class AuthService {
  public AuthService(JdbcTemplate db){this.db=db;}
  public record Profile(UUID id,String email,String displayName,String level){}
  public record Login(String token, Profile user){}
- @Transactional public Login register(String email,String name,String password,String level){
+ @Transactional public UUID registerPending(String email,String name,String password,String level){
   email=email.trim().toLowerCase(Locale.ROOT);
   if(password.getBytes(StandardCharsets.UTF_8).length>72) throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Password must be at most 72 UTF-8 bytes.");
   if(!Set.of("BEGINNER","EXPERIENCED").contains(level)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Invalid experience level.");
   UUID id=UUID.randomUUID();
   try {db.update("INSERT INTO users(id,email,display_name,password_hash,level) VALUES(?,?,?,?,?)",id,email,name.trim(),encoder.encode(password),level);}
   catch(DuplicateKeyException e){throw new ResponseStatusException(HttpStatus.CONFLICT,"Email already registered.");}
-  return issue(new Profile(id,email,name.trim(),level));
+  return id;
  }
  @Transactional public Login login(String email,String password){
-  var rows=db.queryForList("SELECT id,email,display_name,password_hash,level FROM users WHERE email=?",email.trim().toLowerCase(Locale.ROOT));
+  var rows=db.queryForList("SELECT id,email,display_name,password_hash,level,email_verified FROM users WHERE email=?",email.trim().toLowerCase(Locale.ROOT));
   if(password.getBytes(StandardCharsets.UTF_8).length>72 || !encoder.matches(password,rows.isEmpty()?dummy:(String)rows.getFirst().get("password_hash")) || rows.isEmpty())
    throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,"Invalid email or password.");
-  var r=rows.getFirst(); return issue(new Profile((UUID)r.get("id"),(String)r.get("email"),(String)r.get("display_name"),(String)r.get("level")));
+  var r=rows.getFirst(); if(!Boolean.TRUE.equals(r.get("email_verified")))throw new ResponseStatusException(HttpStatus.FORBIDDEN,"Verify your email before signing in."); return issue(new Profile((UUID)r.get("id"),(String)r.get("email"),(String)r.get("display_name"),(String)r.get("level")));
  }
- private Login issue(Profile p){
+ public Login issue(Profile p){
   byte[] bytes=new byte[32];random.nextBytes(bytes);
   String token=Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
   db.update("DELETE FROM sessions WHERE expires_at<=now()");

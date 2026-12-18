@@ -43,6 +43,7 @@ public class CurriculumController {
   return db.queryForList("SELECT "+SUMMARY+JOIN+" WHERE l.module_id=? AND EXISTS(SELECT 1 FROM edition_lessons_v52 el WHERE el.lesson_id=l.id AND el.version=?) ORDER BY l.sort_order",u==null?new UUID(0,0):u.id(),id,edition);
  }
  @GetMapping("/lessons/{slug}") Map<String,Object> lesson(@PathVariable String slug,@AuthenticationPrincipal Profile u,@RequestParam(defaultValue="21") int edition){
+  if(u==null&&!Set.of("java-basics","oop","http-rest").contains(slug))throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,"Sign in required");
   requireEdition(edition);
   var rows=db.queryForList("SELECT "+SUMMARY+"""
    ,l.module_id AS "moduleId",(SELECT slug FROM modules WHERE id=l.module_id) AS "moduleSlug",l.content_markdown AS "contentMarkdown",l.advanced,l.code_example AS "codeExample",

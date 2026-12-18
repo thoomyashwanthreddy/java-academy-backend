@@ -32,7 +32,7 @@ public class AccountController {
   if(!ZoneId.getAvailableZoneIds().contains(p.timezone())&&!p.timezone().equals("UTC"))throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Choose a valid IANA timezone.");
   String email=p.email().trim().toLowerCase(Locale.ROOT);
   db.queryForObject("SELECT id FROM users WHERE id=? FOR UPDATE",UUID.class,u.id());
-  if(!email.equals(db.queryForObject("SELECT email FROM users WHERE id=?",String.class,u.id())))auth.verifyPassword(u.id(),p.currentPassword());
+  if(!email.equals(db.queryForObject("SELECT email FROM users WHERE id=?",String.class,u.id())))throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Email changes require a verified identity migration; keep your existing email.");
   try{db.update("UPDATE users SET display_name=?,email=?,level=?,daily_goal=?,theme=?,learning_goal=?,timezone=?,portfolio_public=? WHERE id=?",
     p.displayName().trim(),email,p.level(),p.dailyGoal(),p.theme(),p.learningGoal(),p.timezone(),p.portfolioPublic(),u.id());}
   catch(DuplicateKeyException e){throw new ResponseStatusException(HttpStatus.CONFLICT,"Email already registered.");}
@@ -53,7 +53,7 @@ public class AccountController {
    Map.entry("labs",db.queryForList("SELECT lab_id,task_index FROM lab_checks WHERE user_id=?",u.id())),
    Map.entry("notebook",db.queryForList("SELECT title,body,updated_at FROM developer_notebook WHERE user_id=?",u.id())),
    Map.entry("challengeAttempts",db.queryForList("SELECT problem_id,source,passed,total,created_at FROM coding_attempts WHERE user_id=?",u.id())),
-   Map.entry("feedPosts",db.queryForList("SELECT title,body,category,status,created_at FROM community_feed_posts WHERE user_id=?",u.id())));
+   Map.entry("workspaceState",db.queryForList("SELECT state_key,payload::text AS payload,updated_at FROM academy_workspace_state WHERE user_id=?",u.id())),Map.entry("linkedIdentities",db.queryForList("SELECT provider,created_at FROM academy_identity WHERE user_id=?",u.id())),Map.entry("feedPosts",db.queryForList("SELECT title,body,category,status,created_at FROM community_feed_posts WHERE user_id=?",u.id())));
  }
  @GetMapping("/notes") List<Map<String,Object>> notes(@AuthenticationPrincipal Profile u){
   return db.queryForList("SELECT l.slug,n.note,n.bookmarked FROM lesson_notes n JOIN lessons l ON l.id=n.lesson_id WHERE n.user_id=? ORDER BY l.slug",u.id());
