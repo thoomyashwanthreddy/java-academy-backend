@@ -52,7 +52,7 @@ public class AuthV6Service {
  }
  private JsonNode request(String url,String bearer,String contentType,String payload){
   try{
-   var b=HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(15)).header("Accept","application/json").header("User-Agent","Java-Academy");
+   var b=HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(15)).header("Accept","application/json").header("User-Agent","Java-Brew");
    if(bearer!=null)b.header("Authorization","Bearer "+bearer);
    if(payload!=null)b.header("Content-Type",contentType).POST(HttpRequest.BodyPublishers.ofString(payload));else b.GET();
    var r=http.send(b.build(),HttpResponse.BodyHandlers.ofString());
@@ -67,7 +67,7 @@ public class AuthV6Service {
  private void sendVerification(UUID id,String email){
   db.update("DELETE FROM academy_auth_ticket WHERE user_id=? AND purpose='verify'",id);
   String code=ticket("verify",id,null,86400);
-  request("https://api.resend.com/emails",mailKey,"application/json",json.writeValueAsString(Map.of("from",mailFrom,"to",List.of(email),"subject","Verify your Java Academy email","text","Open this one-time link to verify your account: "+frontend+"/#verify-email/"+code+"\nExpires in 24 hours. Ignore if you did not request it.")));
+  request("https://api.resend.com/emails",mailKey,"application/json",json.writeValueAsString(Map.of("from",mailFrom,"to",List.of(email),"subject","Verify your Java Brew email","text","Open this one-time link to verify your account: "+frontend+"/#verify-email/"+code+"\nExpires in 24 hours. Ignore if you did not request it.")));
  }
  @Transactional public void resend(String email){
   if(!Boolean.TRUE.equals(providers().get("emailRegistration")))throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,"Email registration unavailable");
@@ -79,7 +79,7 @@ public class AuthV6Service {
   if(rows.isEmpty())return;
   UUID uid=(UUID)rows.getFirst().get("id");db.update("DELETE FROM academy_auth_ticket WHERE user_id=? AND purpose='reset'",uid);
   String code=ticket("reset",uid,null,1800);
-  request("https://api.resend.com/emails",mailKey,"application/json",json.writeValueAsString(Map.of("from",mailFrom,"to",List.of(rows.getFirst().get("email")),"subject","Reset your Java Academy password","text","Open this one-time link: "+frontend+"/#reset-password/"+code+"\nExpires in 30 minutes. Ignore if you did not request it.")));
+  request("https://api.resend.com/emails",mailKey,"application/json",json.writeValueAsString(Map.of("from",mailFrom,"to",List.of(rows.getFirst().get("email")),"subject","Reset your Java Brew password","text","Open this one-time link: "+frontend+"/#reset-password/"+code+"\nExpires in 30 minutes. Ignore if you did not request it.")));
  }
  @Transactional public void resetPassword(String t,String password){
   if(password.getBytes(StandardCharsets.UTF_8).length>72||password.length()<10)throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Password must be 10 characters and at most 72 UTF-8 bytes");

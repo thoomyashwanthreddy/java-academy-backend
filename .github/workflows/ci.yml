@@ -48,12 +48,13 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
+      - run: python3 scripts/build_public_content.py --check
       - run: python3 scripts/verify_v52_content.py
       - run: python3 scripts/test_v52_examples.py
       - run: mvn -B verify
       - name: Run real PostgreSQL API integration checks
         run: |
-          java -jar target/java-academy-backend-6.0.1.jar > /tmp/backend.log 2>&1 &
+          java -jar target/java-academy-backend-6.1.0.jar > /tmp/backend.log 2>&1 &
           for i in $(seq 1 90); do curl -fsS localhost:8080/actuator/health && break; sleep 2; done
           curl -fsS localhost:8080/actuator/health
           psql -v ON_ERROR_STOP=1 -f scripts/v6_ci_seed.sql
