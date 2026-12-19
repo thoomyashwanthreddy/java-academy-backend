@@ -16,15 +16,15 @@ import java.util.*;
 public class PracticeCatalogController {
  private final JdbcTemplate db;
  public PracticeCatalogController(JdbcTemplate db){this.db=db;}
- private static final Set<Integer> EDITIONS=Set.of(8,11,17,21,25,27);
+ private static final Set<Integer> EDITIONS=Set.of(8,11,17,21,25);
  private static final Set<String> LEVELS=Set.of("Beginner","Intermediate","Advanced");
  private static final String JOIN=" FROM practice_catalog p JOIN lessons l ON l.id=p.lesson_id JOIN modules m ON m.id=l.module_id ";
  private static final String FIELDS="p.id,p.coding_id AS \"codingId\",p.min_version AS \"minVersion\",p.difficulty,p.format,p.title,p.context,p.editorial_state AS \"editorialState\",l.slug AS \"topicId\",l.title AS topic,m.slug AS \"moduleId\",m.title AS module";
- private static final UUID GUEST=new UUID(0,0);
- private static UUID uid(Profile u){return u==null?GUEST:u.id();}
+ 
+ private static UUID uid(Profile u){return u==null?null:u.id();}
  private Map<String,Object> find(String id,Profile u){
   return db.queryForList("SELECT "+FIELDS+", (p.payload - 'solution' - 'explain' - 'hints' - 'answer' - 'harness' - 'tests')::text AS payload,coalesce(g.answer,'') AS answer,coalesce(g.reviewed,false) AS reviewed"+JOIN+
-    "LEFT JOIN guided_practice_progress g ON g.challenge_id=p.id AND g.user_id=? WHERE p.id=? OR p.coding_id=?",uid(u),id,id)
+    "LEFT JOIN guided_practice_progress g ON g.challenge_id=p.id AND g.user_id=? WHERE p.min_version<=25 AND (p.id=? OR p.coding_id=?)",uid(u),id,id)
     .stream().findFirst().orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"Practice item not found"));
  }
  @GetMapping("/public/practice-bank")
@@ -34,7 +34,7 @@ public class PracticeCatalogController {
   @RequestParam(defaultValue="") String q,@RequestParam(defaultValue="1") int page,@RequestParam(defaultValue="30") int size){
   if((edition!=0&&!EDITIONS.contains(edition))||(!difficulty.isEmpty()&&!LEVELS.contains(difficulty))||q.length()>150||module.length()>120||topic.length()>120||format.length()>80||page<1||page>1000||size<1||size>100)
    throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Invalid practice filter");
-  String where=" WHERE (?=0 OR p.min_version<=?) AND (?='' OR p.difficulty=?) AND (?='' OR m.slug=?) AND (?='' OR l.slug=?) AND (?='' OR p.format=?) AND position(? in lower(p.title||' '||l.title||' '||m.title||' '||p.context))>0 ";
+  String where=" WHERE p.min_version<=25 AND (?=0 OR p.min_version<=?) AND (?='' OR p.difficulty=?) AND (?='' OR m.slug=?) AND (?='' OR l.slug=?) AND (?='' OR p.format=?) AND position(? in lower(p.title||' '||l.title||' '||m.title||' '||p.context))>0 ";
   Object[] args={edition,edition,difficulty,difficulty,module,module,topic,topic,format,format,q.strip().toLowerCase(Locale.ROOT)};
   int total=Objects.requireNonNull(db.queryForObject("SELECT count(*)::int"+JOIN+where,Integer.class,args));
   var all=new ArrayList<Object>();all.add(uid(u));all.add(uid(u));all.addAll(Arrays.asList(args));all.add(size);all.add((page-1)*size);
@@ -45,23 +45,23 @@ public class PracticeCatalogController {
  }
  @GetMapping("/public/practice-bank/stats")
  public Map<String,Object> stats(){
-  return Map.of("total",db.queryForObject("SELECT count(*)::int FROM practice_catalog",Integer.class),
-   "runnerBacked",db.queryForObject("SELECT count(*)::int FROM practice_catalog WHERE coding_id IS NOT NULL",Integer.class),
-   "difficulty",db.queryForList("SELECT difficulty,count(*)::int AS total FROM practice_catalog GROUP BY difficulty"),
+  return Map.of("total",db.queryForObject("SELECT count(*)::int FROM practice_catalog WHERE min_version<=25",Integer.class),
+   "runnerBacked",db.queryForObject("SELECT count(*)::int FROM practice_catalog WHERE min_version<=25 AND coding_id IS NOT NULL",Integer.class),
+   "difficulty",db.queryForList("SELECT difficulty,count(*)::int AS total FROM practice_catalog WHERE min_version<=25 GROUP BY difficulty"),
    "modules",db.queryForList("SELECT slug,title FROM modules ORDER BY sort_order"),
-   "topics",db.queryForList("SELECT l.slug,l.title,m.slug AS module,lm.min_version AS \"minVersion\" FROM lessons l JOIN modules m ON m.id=l.module_id JOIN lesson_catalog_metadata lm ON lm.lesson_id=l.id ORDER BY m.sort_order,l.sort_order"));
+   "topics",db.queryForList("SELECT l.slug,l.title,m.slug AS module,lm.min_version AS \"minVersion\" FROM lessons l JOIN modules m ON m.id=l.module_id JOIN lesson_catalog_metadata lm ON lm.lesson_id=l.id WHERE lm.min_version<=25 ORDER BY m.sort_order,l.sort_order"));
  }
  @GetMapping("/public/practice-bank/{id}") public Map<String,Object> detail(@PathVariable String id,@AuthenticationPrincipal Profile u){return find(id,u);}
  @GetMapping("/practice-bank/{id}/hint")
  public List<String> hint(@PathVariable String id,@RequestParam(defaultValue="1") int count){
   if(count<1||count>3)throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Invalid hint count");
-  find(id,null);
-  return db.queryForList("SELECT value FROM practice_catalog p CROSS JOIN LATERAL jsonb_array_elements_text(coalesce(p.payload->'hints','[]'::jsonb)) WITH ORDINALITY h(value,ord) WHERE p.id=? AND h.ord<=? ORDER BY h.ord",String.class,id,count);
+  String key=(String)find(id,null).get("id");
+  return db.queryForList("SELECT value FROM practice_catalog p CROSS JOIN LATERAL jsonb_array_elements_text(coalesce(p.payload->'hints','[]'::jsonb)) WITH ORDINALITY h(value,ord) WHERE p.id=? AND h.ord<=? ORDER BY h.ord",String.class,key,count);
  }
  @GetMapping("/practice-bank/{id}/solution")
  public Map<String,Object> solution(@PathVariable String id){
-  find(id,null);
-  return db.queryForMap("SELECT coalesce(payload->>'solution','') AS solution,coalesce(payload->>'explain','') AS explanation FROM practice_catalog WHERE id=?",id);
+  String key=(String)find(id,null).get("id");
+  return db.queryForMap("SELECT coalesce(payload->>'solution','') AS solution,coalesce(payload->>'explain','') AS explanation FROM practice_catalog WHERE id=?",key);
  }
  public record Review(@NotNull @Size(max=12000) String answer,boolean reviewed){}
  @PutMapping("/practice-bank/{id}/review")

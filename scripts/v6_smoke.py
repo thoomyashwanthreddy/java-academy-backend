@@ -13,7 +13,29 @@ def call(path,method='GET',body=None,token=None,expect=200):
     assert status==expect,(path,status,expect,out[:300])
     return json.loads(out) if out else None
 assert call('/lessons/java-basics?edition=21')['slug']=='java-basics'
-call('/lessons/collections?edition=21',expect=401)
+guest_lesson=call('/lessons/collections?edition=21')
+assert guest_lesson['slug']=='collections' and guest_lesson['completionPercent']==0 and not guest_lesson['bookmarked'] and guest_lesson['note']==''
+public=call('/public/learning-content')
+assert len(public['CATALOG'])==189 and len(public['BANK'])==972
+assert len(public['NEW_CHALLENGES'])==6
+assert sum(b['grading']=='runner-required' for b in public['BANK'])==24
+assert call('/public/practice-bank/stats')['total']==972
+assert call('/public/practice-bank/stats')['runnerBacked']==24
+page=call('/public/practice-bank?size=10')
+assert page['total']==972 and len(page['items'])==10
+item=next(b for b in public['BANK'] if b['grading']!='runner-required')
+assert call('/public/practice-bank/'+item['id'])['reviewed']==False
+assert isinstance(call('/practice-bank/'+item['id']+'/hint'),list)
+assert 'solution' in call('/practice-bank/'+item['id']+'/solution')
+assert next(e for e in call('/public/catalog')['editions'] if e['version']==27)['status']=='PLANNED'
+call('/modules?edition=27',expect=404)
+call('/public/practice-bank?edition=27',expect=400)
+call('/academy/v6/state',expect=401)
+call('/academy/v6/lesson/complete','PUT',{'slug':'collections'},expect=401)
+call('/practice-bank/'+item['id']+'/review','PUT',{'answer':'guest write','reviewed':True},expect=401)
+call('/practice/v6-rolling/grade','POST',{'code':'invalid'},expect=401)
+call('/studio/run','POST',{'code':'invalid'},expect=401)
+call('/feed','POST',{'title':'guest','body':'guest text','category':'IDEA'},expect=401)
 call('/academy/v6/content',expect=401)
 call('/auth/login','POST',{'email':'v6-ci-unverified@example.test','password':'LocalTestPass123!'},expect=403)
 def login(n):return call('/auth/login','POST',{'email':f'v6-ci-{n}@example.test','password':'LocalTestPass123!'})['token']
@@ -24,12 +46,19 @@ assert sum(len(r[2]) for r in catalog['DSA_UNITS'])==84
 call('/academy/v6/state/v54-goal','PUT','senior',one)
 assert call('/academy/v6/state',token=one)['v54-goal']=='senior'
 assert call('/academy/v6/state',token=two).get('v54-goal')!='senior'
+call('/academy/v6/state/v61-drafts','PUT',{'draft-duplicate-transactions':'class Example {}'},one)
+assert call('/academy/v6/state',token=one)['v61-drafts']['draft-duplicate-transactions']=='class Example {}'
+assert not call('/academy/v6/state',token=two).get('v61-drafts')
+call('/academy/v6/state/v61-drafts','PUT',{'draft-invalid':'x'*8001},one,expect=400)
 call('/academy/v6/lesson/complete','PUT',{'slug':'collections'},one)
 assert 'collections' in call('/academy/v6/state',token=one)['completed']
 assert 'collections' not in call('/academy/v6/state',token=two)['completed']
+assert call('/lessons/collections?edition=21')['completionPercent']==0
+assert call('/lessons/collections?edition=21',token=one)['completionPercent']==100
+assert call('/lessons/collections?edition=21',token=two)['completionPercent']==0
 call('/academy/v6/lesson/bookmark','PUT',{'slug':'collections','bookmarked':True},one)
 assert any(x.endswith('/collections') for x in call('/academy/v6/state',token=one)['v54-bookmarks'])
 assert call('/practice/v6-rolling',token=one)['id']=='v6-rolling'
 call('/auth/logout','POST',token=one)
 call('/academy/v6/state',token=one,expect=401)
-print('PASS: guest access, verified login, protected content, ownership, existing lesson progress, bookmark, new challenge and revocation.')
+print('PASS: public browsing, restricted mutations, released counts, future edition, verified login, two-user isolation, draft, progress, bookmark, challenge and revocation.')

@@ -20,7 +20,7 @@ public class WorkspaceController {
  private final JdbcTemplate db;
  private final UsageLimits limits;
  private final JsonMapper json = JsonMapper.builder().build();
- private static final Set<String> KEYS=Set.of("completed","v54-bookmarks","v54-goal","v54-prefs","v54-last","v54-activity","v54-projects","v54-reviewed","v54-evidence","reviewDone","narrationMuted","narrationVolume","narrationRate","theme");
+ private static final Set<String> KEYS=Set.of("completed","v54-bookmarks","v54-goal","v54-prefs","v54-last","v54-activity","v54-projects","v54-reviewed","v54-evidence","v61-drafts","reviewDone","narrationMuted","narrationVolume","narrationRate","theme");
  public WorkspaceController(JdbcTemplate db, UsageLimits limits){this.db=db;this.limits=limits;}
  @GetMapping("/content")
  ResponseEntity<org.springframework.core.io.Resource> content(){
@@ -52,6 +52,11 @@ public class WorkspaceController {
   if(!KEYS.contains(key)||body.length()>100_000)throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Invalid workspace state");
   JsonNode node;try{node=json.readTree(body);}catch(Exception e){throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Invalid JSON");}
   if(node==null||node.isNull())throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Missing workspace state");
+  if(key.equals("v61-drafts")){
+   if(!node.isObject()||node.size()>8)throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"At most eight saved drafts");
+   for(JsonNode value:node)if(!value.isString()||value.asString().length()>8000)
+    throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Invalid saved draft");
+  }
   limits.consume(u.id(),"workspace",1,3000);
   db.update("INSERT INTO academy_workspace_state(user_id,state_key,payload) VALUES(?,?,CAST(? AS jsonb)) ON CONFLICT(user_id,state_key) DO UPDATE SET payload=excluded.payload,updated_at=now()",u.id(),key,body);
   return Map.of("ok",true);
