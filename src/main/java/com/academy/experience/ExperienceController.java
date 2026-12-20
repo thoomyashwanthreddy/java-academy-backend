@@ -16,8 +16,8 @@ import java.util.*;
 public class ExperienceController {
  private final JdbcTemplate db;private final RunnerService runner;private final UsageLimits limits;private final int runLimit;
  public ExperienceController(JdbcTemplate db,RunnerService runner,UsageLimits limits,@Value("${academy.run-daily-limit}") int runLimit){this.db=db;this.runner=runner;this.limits=limits;this.runLimit=runLimit;}
- private void edition(int version){if(!Set.of(8,11,17,21,25).contains(version))throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Unknown Java edition.");}
- private Map<String,Object> problem(String id){return db.queryForList("SELECT * FROM coding_problems WHERE version<=25 AND id=?",id).stream().findFirst().orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"Challenge not found"));}
+ private void edition(int version){if(!Set.of(8,11,17,21,25,27).contains(version))throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Unknown Java edition.");}
+ private Map<String,Object> problem(String id){return db.queryForList("SELECT * FROM coding_problems WHERE version<=27 AND id=?",id).stream().findFirst().orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"Challenge not found"));}
  @GetMapping("/public/catalog") Map<String,Object> catalog(){
   return Map.of("editions",db.queryForList("SELECT e.version,e.title,e.summary,e.status,count(el.lesson_id) FILTER(WHERE e.status='AVAILABLE')::int AS \"lessonCount\" FROM java_editions e LEFT JOIN edition_lessons_v52 el ON el.version=e.version GROUP BY e.version ORDER BY CASE WHEN e.version=21 THEN 0 ELSE 1 END,e.version DESC"),
     "modules",db.queryForList("SELECT slug,title,description,sort_order AS \"sortOrder\",accent FROM modules ORDER BY sort_order"),
@@ -56,9 +56,9 @@ public class ExperienceController {
  }
  @GetMapping("/practice/{id}/hints") List<String> hints(@PathVariable String id,@RequestParam(defaultValue="1") int count){
   problem(id);if(count<1||count>3)throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Hint count must be 1–3.");
-  return db.queryForList("SELECT unnest(hints[1:?]) FROM coding_problems WHERE version<=25 AND id=?",String.class,count,id);
+  return db.queryForList("SELECT unnest(hints[1:?]) FROM coding_problems WHERE version<=27 AND id=?",String.class,count,id);
  }
- @GetMapping("/practice/{id}/solution") Map<String,Object> solution(@PathVariable String id){problem(id);return db.queryForMap("SELECT solution,explanation,complexity FROM coding_problems WHERE version<=25 AND id=?",id);}
+ @GetMapping("/practice/{id}/solution") Map<String,Object> solution(@PathVariable String id){problem(id);return db.queryForMap("SELECT solution,explanation,complexity FROM coding_problems WHERE version<=27 AND id=?",id);}
  record Attempt(@NotBlank @Size(max=17000) String source,@Size(max=4000) String stdin){}
  @PostMapping("/practice/{id}/run") Map<String,Object> run(@PathVariable String id,@AuthenticationPrincipal Profile u,@Valid @RequestBody Attempt a){
   var p=problem(id);int version=((Number)p.get("version")).intValue();runner.requireEnabled(version);limits.consume(u.id(),"execution",1,runLimit);

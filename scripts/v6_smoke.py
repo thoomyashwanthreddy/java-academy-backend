@@ -16,20 +16,20 @@ assert call('/lessons/java-basics?edition=21')['slug']=='java-basics'
 guest_lesson=call('/lessons/collections?edition=21')
 assert guest_lesson['slug']=='collections' and guest_lesson['completionPercent']==0 and not guest_lesson['bookmarked'] and guest_lesson['note']==''
 public=call('/public/learning-content')
-assert len(public['CATALOG'])==189 and len(public['BANK'])==972
+assert len(public['CATALOG'])==198 and len(public['BANK'])==1017
 assert len(public['NEW_CHALLENGES'])==6
 assert sum(b['grading']=='runner-required' for b in public['BANK'])==24
-assert call('/public/practice-bank/stats')['total']==972
+assert call('/public/practice-bank/stats')['total']==1017
 assert call('/public/practice-bank/stats')['runnerBacked']==24
 page=call('/public/practice-bank?size=10')
-assert page['total']==972 and len(page['items'])==10
+assert page['total']==1017 and len(page['items'])==10
 item=next(b for b in public['BANK'] if b['grading']!='runner-required')
 assert call('/public/practice-bank/'+item['id'])['reviewed']==False
 assert isinstance(call('/practice-bank/'+item['id']+'/hint'),list)
 assert 'solution' in call('/practice-bank/'+item['id']+'/solution')
-assert next(e for e in call('/public/catalog')['editions'] if e['version']==27)['status']=='PLANNED'
-call('/modules?edition=27',expect=404)
-call('/public/practice-bank?edition=27',expect=400)
+assert next(e for e in call('/public/catalog')['editions'] if e['version']==27)['status']=='AVAILABLE'
+assert len(call('/modules?edition=27'))==13
+assert call('/public/practice-bank?edition=27')['total']==1017
 call('/academy/v6/state',expect=401)
 call('/academy/v6/lesson/complete','PUT',{'slug':'collections'},expect=401)
 call('/practice-bank/'+item['id']+'/review','PUT',{'answer':'guest write','reviewed':True},expect=401)
@@ -61,4 +61,4 @@ assert any(x.endswith('/collections') for x in call('/academy/v6/state',token=on
 assert call('/practice/v6-rolling',token=one)['id']=='v6-rolling'
 call('/auth/logout','POST',token=one)
 call('/academy/v6/state',token=one,expect=401)
-print('PASS: public browsing, restricted mutations, released counts, future edition, verified login, two-user isolation, draft, progress, bookmark, challenge and revocation.')
+print('PASS: public browsing, restricted mutations, released counts, Java 27 release, verified login, two-user isolation, draft, progress, bookmark, challenge and revocation.')

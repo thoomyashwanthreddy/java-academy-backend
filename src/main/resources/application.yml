@@ -29,6 +29,11 @@ academy:
   frontend-origin: ${FRONTEND_ORIGIN:http://localhost:3000,http://127.0.0.1:3000}
   ai-key: ${OPENAI_API_KEY:}
   ai-model: ${OPENAI_MODEL:gpt-4.1-mini}
+  code-runner-provider: ${CODE_RUNNER_PROVIDER:judge0}
+  jdoodle-client-id: ${JDOODLE_CLIENT_ID:}
+  jdoodle-client-secret: ${JDOODLE_CLIENT_SECRET:}
+  jdoodle-java-version-ids: ${JDOODLE_JAVA_VERSION_IDS:}
+  jdoodle-daily-limit: ${JDOODLE_DAILY_LIMIT:15}
   judge-url: ${JUDGE0_URL:}
   judge-token: ${JUDGE0_TOKEN:}
   judge-language-ids: ${JUDGE0_JAVA_LANGUAGE_IDS:}
@@ -52,3 +57,6 @@ academy:
   google-secret: ${GOOGLE_CLIENT_SECRET:}
   github-id: ${GITHUB_CLIENT_ID:}
   github-secret: ${GITHUB_CLIENT_SECRET:}
+  guest-run-enabled: ${GUEST_RUN_ENABLED:false}
+  guest-run-global-limit: ${GUEST_RUN_GLOBAL_LIMIT:100}
+  guest-run-address-limit: ${GUEST_RUN_ADDRESS_LIMIT:5}

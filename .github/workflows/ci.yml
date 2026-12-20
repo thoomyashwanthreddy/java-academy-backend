@@ -26,6 +26,9 @@ jobs:
       AI_ALT_BASE_URL: http://127.0.0.1:19090/v1
       JUDGE0_URL: http://127.0.0.1:19090
       JUDGE0_JAVA_LANGUAGE_ID: '62'
+      GUEST_RUN_ENABLED: 'true'
+      GUEST_RUN_GLOBAL_LIMIT: '2'
+      GUEST_RUN_ADDRESS_LIMIT: '2'
       AI_DAILY_LIMIT: '5'
       MOCK_PROVIDERS: '1'
       CONTENT_BOT_ENABLED: 'true'
@@ -50,14 +53,19 @@ jobs:
           cache: maven
       - run: python3 scripts/build_public_content.py --check
       - run: python3 scripts/verify_v52_content.py
+      - run: python3 scripts/verify_v62_release.py
       - run: python3 scripts/test_v52_examples.py
+      - run: python3 scripts/test_v62_dsa_examples.py
+      - run: bash scripts/test_jdoodle_response.sh
       - run: mvn -B verify
       - name: Run real PostgreSQL API integration checks
         run: |
-          java -jar target/java-academy-backend-6.1.0.jar > /tmp/backend.log 2>&1 &
+          python3 scripts/mock_providers.py > /tmp/providers.log 2>&1 &
+          java -jar target/java-academy-backend-6.2.1.jar > /tmp/backend.log 2>&1 &
           for i in $(seq 1 90); do curl -fsS localhost:8080/actuator/health && break; sleep 2; done
           curl -fsS localhost:8080/actuator/health
           psql -v ON_ERROR_STOP=1 -f scripts/v6_ci_seed.sql
           python3 scripts/v6_smoke.py
+          python3 scripts/v62_smoke.py
       - if: failure()
         run: cat /tmp/backend.log /tmp/providers.log || true
