@@ -38,11 +38,11 @@ public class LearningController {
     ON CONFLICT(user_id,lesson_id) DO UPDATE SET note=excluded.note,bookmarked=excluded.bookmarked
     """,u.id(),id,n.note(),n.bookmarked());return Map.of("ok",true);
  }
- @GetMapping("/lessons/{id}/quiz") List<Map<String,Object>> quiz(@PathVariable UUID id){
+ @GetMapping("/lessons/{id}/quiz") public List<Map<String,Object>> quiz(@PathVariable UUID id){
   requireLesson(id);return db.queryForList("SELECT id,prompt,option_a AS \"optionA\",option_b AS \"optionB\",option_c AS \"optionC\",option_d AS \"optionD\" FROM questions WHERE lesson_id=? ORDER BY sort_order",id);
  }
  public record Attempt(@NotNull @Size(min=1,max=50) List<@NotNull @Min(0) @Max(3) Integer> answers){}
- @Transactional @PostMapping("/lessons/{id}/quiz") Map<String,Object> submit(@PathVariable UUID id,@AuthenticationPrincipal Profile u,@Valid @RequestBody Attempt a){
+ @Transactional @PostMapping("/lessons/{id}/quiz") public Map<String,Object> submit(@PathVariable UUID id,@AuthenticationPrincipal Profile u,@Valid @RequestBody Attempt a){
   requireLesson(id);var rows=db.queryForList("SELECT id,prompt,correct_option,explanation FROM questions WHERE lesson_id=? ORDER BY sort_order",id);
   List<Integer> correct=rows.stream().map(r->((Number)r.get("correct_option")).intValue()).toList();
   int score;try{score=QuizGrader.score(correct,a.answers());}catch(IllegalArgumentException e){throw new ResponseStatusException(HttpStatus.BAD_REQUEST,e.getMessage());}

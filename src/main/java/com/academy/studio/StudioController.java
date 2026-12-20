@@ -53,7 +53,7 @@ public class StudioController {
  }
  @GetMapping("/runtimes") List<Map<String,Object>> runtimes(){return List.of(8,11,17,21,25,27).stream().map(v->Map.<String,Object>of("version",v,"enabled",runner.enabled(v))).toList();}
  @GetMapping("/usage") Map<String,Integer> usage(@AuthenticationPrincipal Profile u){
-  return Map.of("aiRemaining",Math.max(0,aiLimit-limits.used(u.id(),"ai")),"runsRemaining",Math.max(0,runLimit-limits.used(u.id(),"execution")));
+  return Map.of("aiRemaining",Math.max(0,aiLimit-limits.used(u.id(),"ai")),"runsRemaining",Math.max(0,runLimit-limits.used(u.id(),"execution")),"sharedRunsRemaining",runner.sharedRemaining());
  }
  @GetMapping("/exercises/{lesson}") List<Map<String,Object>> exercises(@AuthenticationPrincipal Profile u,@PathVariable UUID lesson){
   var rows=db.queryForList("SELECT id,title,prompt,starter,EXISTS(SELECT 1 FROM exercise_attempts a WHERE a.exercise_id=e.id AND a.user_id=? AND a.passed=a.total) AS solved FROM exercises e WHERE lesson_id=?",u.id(),lesson);
