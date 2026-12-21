@@ -37,6 +37,8 @@ jobs:
       ACADEMY_GITHUB_BASE: http://127.0.0.1:19090
       ACADEMY_YOUTUBE_BASE: http://127.0.0.1:19090/youtube/v3
       ACADEMY_CONTENT_BOT_INITIAL_DELAY_MS: '100'
+      EDITORIAL_REVIEWER_ID: '10000000-0000-0000-0000-000000000001'
+      EDITORIAL_JOB_SECRET: 'ci-only-not-production-0123456789012345'
       TEST_CAPS: '1'
       PGHOST: localhost
       PGPORT: '5432'
@@ -51,6 +53,7 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
+      - run: python3 scripts/apply_v63_depth.py --check
       - run: python3 scripts/build_public_content.py --check
       - run: python3 scripts/verify_v52_content.py
       - run: python3 scripts/verify_v62_release.py
@@ -61,11 +64,12 @@ jobs:
       - name: Run real PostgreSQL API integration checks
         run: |
           python3 scripts/mock_providers.py > /tmp/providers.log 2>&1 &
-          java -jar target/java-academy-backend-6.2.1.jar > /tmp/backend.log 2>&1 &
+          java -jar target/java-academy-backend-6.3.0.jar > /tmp/backend.log 2>&1 &
           for i in $(seq 1 90); do curl -fsS localhost:8080/actuator/health && break; sleep 2; done
           curl -fsS localhost:8080/actuator/health
           psql -v ON_ERROR_STOP=1 -f scripts/v6_ci_seed.sql
           python3 scripts/v6_smoke.py
           python3 scripts/v62_smoke.py
+          python3 scripts/v63_editorial_smoke.py
       - if: failure()
         run: cat /tmp/backend.log /tmp/providers.log || true

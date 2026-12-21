@@ -60,3 +60,5 @@ academy:
   guest-run-enabled: ${GUEST_RUN_ENABLED:false}
   guest-run-global-limit: ${GUEST_RUN_GLOBAL_LIMIT:100}
   guest-run-address-limit: ${GUEST_RUN_ADDRESS_LIMIT:5}
+  editorial-reviewer-id: ${EDITORIAL_REVIEWER_ID:}
+  editorial-job-secret: ${EDITORIAL_JOB_SECRET:}
