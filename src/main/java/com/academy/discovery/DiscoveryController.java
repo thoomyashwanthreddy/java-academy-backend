@@ -16,7 +16,7 @@ public class DiscoveryController {
     WHERE el.version=21 ORDER BY m.sort_order,l.sort_order
     LIMIT 1 OFFSET (SELECT mod((current_timestamp AT TIME ZONE 'UTC')::date-date '2020-01-01',greatest(count(*)::int,1)) FROM edition_lessons_v52 WHERE version=21)
     """);
-  var feed=db.queryForList("SELECT source,title,url,published_at AS \"publishedAt\",fetched_at AS \"fetchedAt\" FROM discovery_feed ORDER BY published_at DESC,source,external_id LIMIT 30");
+  var feed=db.queryForList("SELECT source,title,source_url AS url,published_at AS \"publishedAt\",updated_at AS \"fetchedAt\" FROM editorial_articles WHERE status='PUBLISHED' ORDER BY published_at DESC,id DESC LIMIT 30");
   var state=db.queryForMap("SELECT last_attempt AS \"lastAttempt\",last_success AS \"lastSuccess\",status,last_detail AS detail FROM content_refresh_state WHERE id=1");
   state.put("enabled",enabled);state.put("videosEnabled",videos);
   var result=new LinkedHashMap<String,Object>();result.put("daily",daily.isEmpty()?null:daily.getFirst());result.put("updates",feed);result.put("bot",state);return result;

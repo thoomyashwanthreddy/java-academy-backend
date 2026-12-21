@@ -1,0 +1,36 @@
+name: Daily editorial research
+on:
+  schedule:
+    - cron: '23 11 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: editorial-discovery
+  cancel-in-progress: false
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    env:
+      EDITORIAL_API: ${{ vars.EDITORIAL_API }}
+      EDITORIAL_JOB_SECRET: ${{ secrets.EDITORIAL_JOB_SECRET }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Curriculum inventory (no automatic edits)
+        run: python3 scripts/editorial_audit.py --json > editorial-inventory.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: editorial-inventory
+          path: editorial-inventory.json
+          retention-days: 7
+      - name: Collect review candidates (never publish)
+        if: ${{ env.EDITORIAL_API != '' && env.EDITORIAL_JOB_SECRET != '' }}
+        run: |
+          case "$EDITORIAL_API" in https://*) ;; *) echo "HTTPS endpoint required"; exit 1;; esac
+          curl --fail --silent --show-error --max-time 300 -X POST \
+            --header "X-Editorial-Job: $EDITORIAL_JOB_SECRET" \
+            "${EDITORIAL_API%/}/api/v1/internal/editorial/refresh"
+      - name: Configuration notice
+        if: ${{ env.EDITORIAL_API == '' || env.EDITORIAL_JOB_SECRET == '' }}
+        run: echo "Editorial automation not configured; no requests sent."

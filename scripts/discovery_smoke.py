@@ -14,10 +14,10 @@ token=acct["token"]
 try:
     for _ in range(30):
         discovery=api("/discovery",token=token)
-        if len(discovery["updates"])==5 and discovery["bot"]["lastSuccess"]:break
+        if discovery["bot"]["lastSuccess"]:break
         time.sleep(1)
     else:raise AssertionError(discovery)
-    assert all("draft" not in u["url"] for u in discovery["updates"])
+    assert discovery["updates"]==[], "Unreviewed release candidates must not be public"
     assert api("/discovery/videos/java-basics",token=token)==[]
     assert sql("SELECT count(*) FROM discovery_feed")=="5"
     assert sql("SELECT count(*) FROM lesson_videos v JOIN lessons l ON l.id=v.lesson_id WHERE l.slug='java-basics' AND v.review_status='PENDING'")=="2"
