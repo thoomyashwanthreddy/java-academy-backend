@@ -22,7 +22,8 @@ public class EnhancementController {
  private static final Map<String,Set<String>> CHECKPOINTS=Map.of(
   "inventory-api",Set.of("run","contract","replay","race","diagnose"),
   "expense-ledger",Set.of("run","money","roundtrip","invalid","extend"),
-  "order-platform",Set.of("run","contract","migration","race","deploy"));
+  "order-platform",Set.of("run","contract","migration","race","deploy"),
+  "traffic-gate",Set.of("run","contract","race","metrics","extend"));
  public EnhancementController(JdbcTemplate db,FreshnessService fresh,UsageLimits limits,@Value("${academy.editorial-reviewer-id:}")String reviewerId){this.db=db;this.fresh=fresh;this.limits=limits;this.reviewerId=reviewerId;}
  private void reviewer(Profile p){if(p==null||!EditorialPolicy.reviewer(reviewerId,p.id()))throw new ResponseStatusException(HttpStatus.FORBIDDEN,"Reviewer access required");}
  private <T> ResponseEntity<T> privateResponse(T value){return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(value);}

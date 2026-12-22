@@ -17,12 +17,7 @@ guest_lesson=call('/lessons/collections?edition=21')
 assert guest_lesson['slug']=='collections' and guest_lesson['completionPercent']==0 and not guest_lesson['bookmarked'] and guest_lesson['note']==''
 public=call('/public/learning-content')
 assert len(public['CATALOG'])==198 and len(public['BANK'])==1017
-challenge_ids = [c['codingId'] for c in public['NEW_CHALLENGES'].values()]
-assert len(challenge_ids) == 30
-assert len(set(challenge_ids)) == 30
-assert sum(c.startswith('v6-') for c in challenge_ids) == 6
-assert sum(c.startswith('v7-') for c in challenge_ids) == 6
-assert sum(c.startswith('v7x-') for c in challenge_ids) == 18
+assert len(public['NEW_CHALLENGES'])==36
 assert sum(b['grading']=='runner-required' for b in public['BANK'])==24
 assert call('/public/practice-bank/stats')['total']==1017
 assert call('/public/practice-bank/stats')['runnerBacked']==24

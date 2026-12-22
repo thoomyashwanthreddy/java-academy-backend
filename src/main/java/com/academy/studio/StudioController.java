@@ -11,6 +11,8 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientResponseException;
+import java.net.URI;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.transaction.annotation.Transactional;
 import jakarta.validation.Valid;
@@ -27,9 +29,14 @@ public class StudioController {
   var factory=new JdkClientHttpRequestFactory(HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).build());
   factory.setReadTimeout(Duration.ofSeconds(45));this.http=RestClient.builder().requestFactory(factory).build();
  }
- @GetMapping("/capabilities") Map<String,Boolean> capabilities(){return Map.of("ai",!aiKey.isBlank()||altEnabled(),"execution",runner.enabled());}
- private boolean altEnabled(){return !altKey.isBlank()&&!altModel.isBlank()&&!altBase.isBlank();}
- @GetMapping("/providers") List<Map<String,String>> providers(){var p=new ArrayList<Map<String,String>>();if(!aiKey.isBlank())p.add(Map.of("id","primary","label","Primary configured provider"));if(altEnabled())p.add(Map.of("id","alternate","label",altName));return p;}
+ @GetMapping("/capabilities") Map<String,Boolean> capabilities(){return Map.of("ai",primaryEnabled()||altEnabled(),"execution",runner.enabled());}
+ private static boolean validBase(String base){
+  try {var u=URI.create(base);return u.getHost()!=null&&u.getUserInfo()==null&&u.getQuery()==null&&u.getFragment()==null&&("https".equals(u.getScheme())||("http".equals(u.getScheme())&&(u.getHost().equals("localhost")||u.getHost().matches("127\\.0\\.[01]\\.1"))));}
+  catch(IllegalArgumentException e){return false;}
+ }
+ private boolean primaryEnabled(){return !aiKey.isBlank()&&!model.isBlank()&&validBase(aiBase);}
+ private boolean altEnabled(){return !altKey.isBlank()&&!altModel.isBlank()&&validBase(altBase);}
+ @GetMapping("/providers") List<Map<String,String>> providers(){var p=new ArrayList<Map<String,String>>();if(primaryEnabled())p.add(Map.of("id","primary","label","Primary configured provider"));if(altEnabled())p.add(Map.of("id","alternate","label",altName));return p;}
  @GetMapping("/labs") List<Map<String,Object>> labs(@AuthenticationPrincipal Profile u){
   var rows=db.queryForList("SELECT * FROM labs ORDER BY category,id");return rows.stream().map(row->{
    var result=new LinkedHashMap<String,Object>(row);
@@ -81,7 +88,7 @@ public class StudioController {
   return db.queryForList("SELECT role,content FROM (SELECT role,content,created_at,id FROM tutor_messages WHERE user_id=? ORDER BY created_at DESC,id DESC LIMIT 40) t ORDER BY created_at,id",u.id());
  }
  @PostMapping("/tutor") Map<String,String> ask(@AuthenticationPrincipal Profile u,@Valid @RequestBody Ask a){
-  String provider=a.provider()==null||a.provider().isBlank()?(!aiKey.isBlank()?"primary":"alternate"):a.provider();if(!Set.of("primary","alternate").contains(provider))throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Unknown AI provider.");boolean alternate=provider.equals("alternate");String chosenKey=alternate?altKey:aiKey, chosenModel=alternate?altModel:model, chosenBase=alternate?altBase:aiBase;if(chosenKey.isBlank()||(alternate&&!altEnabled()))throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,"Configure an AI provider in the backend environment.");
+  String provider=a.provider()==null||a.provider().isBlank()?(primaryEnabled()?"primary":"alternate"):a.provider();if(!Set.of("primary","alternate").contains(provider))throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Unknown AI provider.");boolean alternate=provider.equals("alternate");String chosenKey=alternate?altKey:aiKey, chosenModel=alternate?altModel:model, chosenBase=alternate?altBase:aiBase;if(alternate?!altEnabled():!primaryEnabled())throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,"Configure an AI provider in the backend environment.");
   if(!Set.of("TEACHER","INTERVIEWER","REVIEWER").contains(a.mode()))throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Unknown mode.");
   String context="";
   String action=a.action()==null?"ASK":a.action();
@@ -110,7 +117,15 @@ public class StudioController {
    var choice=(Map<?,?>)((List<?>)Objects.requireNonNull(response).get("choices")).getFirst();
    reply=(String)((Map<?,?>)choice.get("message")).get("content");
    if(reply==null||reply.isBlank())throw new IllegalStateException();
-  }catch(Exception e){throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,"AI provider unavailable. Check server-side configuration and quota.");}
+  }catch(RestClientResponseException e){
+   int status=e.getStatusCode().value();
+   throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,switch(status){
+    case 401,403 -> "AI provider rejected its server credential. Contact the administrator.";
+    case 429 -> "AI provider quota or rate limit reached. Try another configured provider or retry later.";
+    case 400,404 -> "AI provider rejected the configured model or request format. Contact the administrator.";
+    default -> "AI provider returned an error. Try again later.";
+   });
+  }catch(Exception e){throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,"AI provider did not return a usable response. Check configuration and try again.");}
   if(cacheable)db.update("INSERT INTO tutor_cache(cache_key,content,expires_at) VALUES(?,?,now()+interval '7 days') ON CONFLICT(cache_key) DO UPDATE SET content=excluded.content,expires_at=excluded.expires_at",key,reply);
   db.update("INSERT INTO tutor_messages(id,user_id,lesson_id,role,content,created_at) VALUES(?,?,?,?,?,clock_timestamp())",UUID.randomUUID(),u.id(),a.lessonId(),"user",a.question());
   db.update("INSERT INTO tutor_messages(id,user_id,lesson_id,role,content,created_at) VALUES(?,?,?,?,?,clock_timestamp())",UUID.randomUUID(),u.id(),a.lessonId(),"assistant",reply);
