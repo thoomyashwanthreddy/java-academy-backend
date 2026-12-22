@@ -30,8 +30,24 @@ public class RunnerService {
  public Result run(String source,String stdin,int version){
   requireEnabled(version);
   if(!slots.tryAcquire())throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,"Runner is busy; retry shortly.");
+  try{return runOne(source,stdin,version,false);}finally{slots.release();}
+ }
+ /** Hold the same admission slot and reserve all vendor credits before invoking a batch. */
+ public List<Result> runBatch(String source,List<String> inputs,int version){
+  requireEnabled(version);
+  if(inputs.isEmpty()||inputs.size()>100)throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Invalid test batch.");
+  if(!slots.tryAcquire())throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,"Runner is busy; retry shortly.");
   try{
-   if(provider.equals("jdoodle"))return jdoodle.run(source,stdin,version);
+   boolean reserved=provider.equals("jdoodle");
+   if(reserved)jdoodle.reserveBatch(inputs.size());
+   var results=new ArrayList<Result>();
+   for(String input:inputs)results.add(runOne(source,input,version,reserved));
+   return List.copyOf(results);
+  }finally{slots.release();}
+ }
+ private Result runOne(String source,String stdin,int version,boolean reserved){
+  try{
+   if(provider.equals("jdoodle"))return reserved?jdoodle.runReserved(source,stdin,version):jdoodle.run(source,stdin,version);
    var req=http.post().uri(url.replaceAll("/+$","")+"/submissions?base64_encoded=false&wait=true&fields=status,stdout,stderr,compile_output,message")
     .contentType(MediaType.APPLICATION_JSON);
    if(!token.isBlank())req.header("X-Auth-Token",token);
@@ -42,7 +58,6 @@ public class RunnerService {
    if(n.intValue()==1||n.intValue()==2)throw new IllegalStateException("Runner must support synchronous wait");
    return new Result(n.intValue(),clip(status.get("description")),clip(response.get("stdout")),clip(response.get("stderr")),clip(response.get("compile_output")),clip(response.get("message")));
   }catch(ResponseStatusException e){throw e;}catch(Exception e){throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,"The isolated runner is unavailable or rejected the request.");}
-  finally{slots.release();}
  }
  private String clip(Object value){if(value==null)return "";String s=value.toString();return s.substring(0,Math.min(s.length(),20000));}
  public static boolean matches(Result actual,String expected){return actual.statusId()==3&&normalize(actual.stdout()).equals(normalize(expected));}

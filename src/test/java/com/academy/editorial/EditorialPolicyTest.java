@@ -17,6 +17,7 @@ class EditorialPolicyTest {
   String secret="long-enough-test-only-1234567890123456";
   assertTrue(EditorialPolicy.validSecret(secret,secret));assertFalse(EditorialPolicy.validSecret(secret,"wrong"));
   assertTrue(EditorialPolicy.transition("DRAFT","PUBLISH"));assertFalse(EditorialPolicy.transition("REJECTED","PUBLISH"));
+  assertTrue(EditorialPolicy.transition("DRAFT","SAVE_DRAFT"));assertTrue(EditorialPolicy.transition("PUBLISHED","CORRECT"));assertFalse(EditorialPolicy.transition("DRAFT","CORRECT"));assertFalse(EditorialPolicy.transition("PUBLISHED","SAVE_DRAFT"));
   assertTrue(EditorialPolicy.transition("PUBLISHED","RETRACT"));assertFalse(EditorialPolicy.transition("DRAFT","RETRACT"));
  }
 }

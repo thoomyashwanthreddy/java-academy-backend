@@ -16,10 +16,12 @@ jobs:
       EDITORIAL_API: ${{ vars.EDITORIAL_API }}
       EDITORIAL_JOB_SECRET: ${{ secrets.EDITORIAL_JOB_SECRET }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
       - name: Curriculum inventory (no automatic edits)
         run: python3 scripts/editorial_audit.py --json > editorial-inventory.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: editorial-inventory
           path: editorial-inventory.json
@@ -28,9 +30,11 @@ jobs:
         if: ${{ env.EDITORIAL_API != '' && env.EDITORIAL_JOB_SECRET != '' }}
         run: |
           case "$EDITORIAL_API" in https://*) ;; *) echo "HTTPS endpoint required"; exit 1;; esac
-          curl --fail --silent --show-error --max-time 300 -X POST \
+          curl --fail-with-body --silent --show-error --max-time 300 -X POST \
             --header "X-Editorial-Job: $EDITORIAL_JOB_SECRET" \
             "${EDITORIAL_API%/}/api/v1/internal/editorial/refresh"
       - name: Configuration notice
         if: ${{ env.EDITORIAL_API == '' || env.EDITORIAL_JOB_SECRET == '' }}
-        run: echo "Editorial automation not configured; no requests sent."
+        run: |
+          echo "Editorial automation not configured; no requests sent."
+          exit 1
