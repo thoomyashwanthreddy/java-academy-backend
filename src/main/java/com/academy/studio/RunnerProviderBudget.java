@@ -25,6 +25,18 @@ public class RunnerProviderBudget {
         if (rows.isEmpty()) throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,
                 "Java Brew's shared JDoodle budget is exhausted. Try again after 23:55 UTC.");
     }
+    /** Reserve the entire submission atomically before any external test runs. */
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void reserveJdoodle(int limit, int units) {
+        if (units < 1 || units > limit) throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,"Not enough shared JDoodle credits for this submission.");
+        var rows = db.queryForList("""
+            INSERT INTO runner_provider_usage(provider, credit_day, used)
+            VALUES ('jdoodle', %s, ?)
+            ON CONFLICT(provider, credit_day) DO UPDATE SET used=runner_provider_usage.used+excluded.used
+            WHERE runner_provider_usage.used+excluded.used <= ? RETURNING used
+            """.formatted(DAY), Integer.class, units, limit);
+        if (rows.isEmpty()) throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,"Not enough shared JDoodle credits for this submission.");
+    }
     public int remainingJdoodle(int limit) {
         int used = db.queryForObject("""
             SELECT coalesce((SELECT used FROM runner_provider_usage

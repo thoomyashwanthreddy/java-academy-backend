@@ -65,7 +65,8 @@ public class StudioController {
   if(tests.isEmpty())throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Exercise not found.");
   runner.requireEnabled();limits.consume(u.id(),"execution",tests.size(),runLimit);
   int passed=0;var feedback=new ArrayList<Map<String,Object>>();
-  for(int i=0;i<tests.size();i++){var t=tests.get(i);var r=runner.run(g.source(),(String)t.get("stdin"));boolean ok=RunnerService.matches(r,(String)t.get("expected"));
+  var executions=runner.runBatch(g.source(),tests.stream().map(t->(String)t.get("stdin")).toList(),21);
+  for(int i=0;i<tests.size();i++){var t=tests.get(i);var r=executions.get(i);boolean ok=RunnerService.matches(r,(String)t.get("expected"));
    if(ok)passed++;
    if(Boolean.TRUE.equals(t.get("visible")))feedback.add(Map.of("case",i+1,"passed",ok,"actual",r.stdout(),"status",r.description(),"compileOutput",r.compileOutput()));
    else feedback.add(Map.of("case",i+1,"passed",ok,"status",ok?"Passed":"Hidden test failed"));

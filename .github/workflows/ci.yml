@@ -47,8 +47,10 @@ jobs:
       PGDATABASE: academy
       REVIEW_FIXTURE_CMD: sh scripts/force-review-due.sh
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
@@ -60,16 +62,22 @@ jobs:
       - run: python3 scripts/test_v52_examples.py
       - run: python3 scripts/test_v62_dsa_examples.py
       - run: bash scripts/test_jdoodle_response.sh
+      - run: python3 scripts/v7_challenges.py --check --test
+      - run: python3 scripts/v7_expansion_challenges.py --check --test
       - run: mvn -B verify
       - name: Run real PostgreSQL API integration checks
         run: |
           python3 scripts/mock_providers.py > /tmp/providers.log 2>&1 &
-          java -jar target/java-academy-backend-6.3.0.jar > /tmp/backend.log 2>&1 &
+          java -jar target/java-academy-backend-7.0.1.jar > /tmp/backend.log 2>&1 &
           for i in $(seq 1 90); do curl -fsS localhost:8080/actuator/health && break; sleep 2; done
           curl -fsS localhost:8080/actuator/health
           psql -v ON_ERROR_STOP=1 -f scripts/v6_ci_seed.sql
           python3 scripts/v6_smoke.py
           python3 scripts/v62_smoke.py
           python3 scripts/v63_editorial_smoke.py
+          python3 scripts/v7_smoke.py
+          python3 scripts/v7_plus_smoke.py
+      - name: Upgrade from V20 and verify learner retention
+        run: bash scripts/v7_upgrade_ci.sh
       - if: failure()
-        run: cat /tmp/backend.log /tmp/providers.log || true
+        run: cat /tmp/backend.log /tmp/providers.log /tmp/upgrade.log || true

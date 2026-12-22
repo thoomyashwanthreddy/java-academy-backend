@@ -22,7 +22,7 @@ import tools.jackson.databind.json.JsonMapper;
 @Component
 public class ContentRefreshJob {
  private static final Logger log=LoggerFactory.getLogger(ContentRefreshJob.class);
- private static final List<String> SOURCES=List.of("adoptium/temurin21-binaries","spring-projects/spring-boot","hibernate/hibernate-orm","apache/kafka","gradle/gradle");
+ private static final List<String> SOURCES=List.of("adoptium/temurin21-binaries","spring-projects/spring-boot","hibernate/hibernate-orm","apache/kafka","gradle/gradle","adoptium/temurin25-binaries","adoptium/temurin17-binaries","adoptium/temurin11-binaries","adoptium/temurin8-binaries","apache/maven","junit-team/junit5");
  private static final Pattern VIDEO=Pattern.compile("[A-Za-z0-9_-]{11}");
  private final JdbcTemplate db; private final boolean enabled; private final String key,github,youtube; private final int perRun;
  private final JsonMapper json=JsonMapper.builder().build();
@@ -71,7 +71,7 @@ public class ContentRefreshJob {
    if(!ext.matches("[0-9]{1,25}")||title.isBlank()||!url.startsWith("https://github.com/"+source+"/releases/tag/")||url.length()>1000)continue;
    var date=OffsetDateTime.parse(item.path("published_at").asText());
    if(date.isAfter(OffsetDateTime.now(ZoneOffset.UTC).plusDays(1)))continue;
-   db.update("INSERT INTO discovery_feed(source,external_id,title,url,published_at) VALUES(?,?,?,?,?) ON CONFLICT(source,external_id) DO UPDATE SET title=excluded.title,url=excluded.url,published_at=excluded.published_at,fetched_at=now()",source,ext,title,url,date);count++;
+   db.update("INSERT INTO discovery_feed(source,external_id,title,url,published_at,release_notes) VALUES(?,?,?,?,?,?) ON CONFLICT(source,external_id) DO UPDATE SET title=excluded.title,url=excluded.url,published_at=excluded.published_at,release_notes=excluded.release_notes,fetched_at=now()",source,ext,title,url,date,clip(item.path("body").asText(""),12000));count++;
   }
   return count;
  }

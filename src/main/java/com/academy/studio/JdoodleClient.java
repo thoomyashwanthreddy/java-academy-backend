@@ -62,6 +62,11 @@ public class JdoodleClient {
     RunnerService.Result run(String source, String stdin, int version) {
         if (!enabled(version)) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "JDoodle runtime is not configured.");
         budget.reserveJdoodle(limit);
+        return runReserved(source,stdin,version);
+    }
+    void reserveBatch(int units) { budget.reserveJdoodle(limit,units); }
+    RunnerService.Result runReserved(String source, String stdin, int version) {
+        if (!enabled(version)) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "JDoodle runtime is not configured.");
         try {
             Map<?,?> response = http.post().uri(ENDPOINT).contentType(MediaType.APPLICATION_JSON)
                 .body(Map.of("clientId",clientId,"clientSecret",secret,"script",source,"stdin",stdin,

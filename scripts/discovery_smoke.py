@@ -19,7 +19,7 @@ try:
     else:raise AssertionError(discovery)
     assert discovery["updates"]==[], "Unreviewed release candidates must not be public"
     assert api("/discovery/videos/java-basics",token=token)==[]
-    assert sql("SELECT count(*) FROM discovery_feed")=="5"
+    assert sql("SELECT count(*) FROM discovery_feed")=="11"
     assert sql("SELECT count(*) FROM lesson_videos v JOIN lessons l ON l.id=v.lesson_id WHERE l.slug='java-basics' AND v.review_status='PENDING'")=="2"
     assert sql("SELECT max(views) FROM lesson_videos v JOIN lessons l ON l.id=v.lesson_id WHERE l.slug='java-basics'")=="10000"
     where="WHERE lesson_id=(SELECT id FROM lessons WHERE slug='java-basics') AND video_id='TESTvideo01'"

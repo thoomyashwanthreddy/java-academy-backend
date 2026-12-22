@@ -26,7 +26,7 @@ def verify(obj):
 verify(out)
 assert len(out['MODULES'])==13 and len(out['CATALOG'])==198 and len(out['BANK'])==1017
 assert sum(b['grading']=='runner-required' for b in out['BANK'])==24
-out['release']={'version':'6.3.0','releasedEditions':[8,11,17,21,25,27],'outlookEditions':[],'retainedPracticeEntries':len(data['BANK']),'retainedEditionTopics':len(data['CATALOG'])}
+out['release']={'version':'7.0.1','releasedEditions':[8,11,17,21,25,27],'outlookEditions':[],'retainedPracticeEntries':len(data['BANK']),'retainedEditionTopics':len(data['CATALOG'])}
 encoded=json.dumps(out,ensure_ascii=False,separators=(',',':'))+'\n'
 paths=[backend/'src/main/resources/academy/public-v61.json']
 frontend=backend.parent/'java-academy-frontend'
@@ -34,4 +34,4 @@ if frontend.exists(): paths.append(frontend/'public/academy-v6/guest.json')
 for p in paths:
     if '--check' in sys.argv: assert p.read_text()==encoded, f'Outdated public content: {p}'
     else: p.write_text(encoded)
-print('PASS public snapshot: 198 edition topics, 1017 practice entries (993 guided, 24 runner-linked), 6 additional challenges.')
+print(f"PASS public snapshot: 198 edition topics, 1017 practice entries (993 guided, 24 runner-linked), {len(out['NEW_CHALLENGES'])} additional challenges.")

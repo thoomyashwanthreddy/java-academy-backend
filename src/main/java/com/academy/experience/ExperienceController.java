@@ -67,9 +67,13 @@ public class ExperienceController {
  }
  @PostMapping("/practice/{id}/grade") Map<String,Object> grade(@PathVariable String id,@AuthenticationPrincipal Profile u,@Valid @RequestBody Attempt a){
   var p=problem(id);int version=((Number)p.get("version")).intValue();runner.requireEnabled(version);
-  var tests=db.queryForList("SELECT * FROM coding_tests WHERE problem_id=? ORDER BY test_index",id);limits.consume(u.id(),"execution",tests.size(),runLimit);
+  var tests=db.queryForList("SELECT * FROM coding_tests WHERE problem_id=? ORDER BY test_index",id);
+  int remaining=runner.sharedRemaining();if(remaining>=0&&remaining<tests.size())throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,"Not enough shared execution credits for all test cases. Try again after the quota resets.");
+  if(tests.isEmpty())throw new ResponseStatusException(HttpStatus.CONFLICT,"No test cases configured.");
+  limits.consume(u.id(),"execution",tests.size(),runLimit);
   int passed=0;var result=new ArrayList<Map<String,Object>>();
-  for(var t:tests){var r=runner.run(a.source()+"\n"+p.get("harness"),(String)t.get("stdin"),version);
+  var executions=runner.runBatch(a.source()+"\n"+p.get("harness"),tests.stream().map(t->(String)t.get("stdin")).toList(),version);
+  for(int i=0;i<tests.size();i++){var t=tests.get(i);var r=executions.get(i);
    boolean ok=RunnerService.matches(r,(String)t.get("expected"));if(ok)passed++;
    result.add(Boolean.TRUE.equals(t.get("visible"))?Map.of("case",t.get("test_index"),"passed",ok,"status",r.description(),"actual",r.stdout(),"compileOutput",r.compileOutput()):Map.of("case",t.get("test_index"),"passed",ok,"status",ok?"Passed":"Hidden test did not pass"));
   }
