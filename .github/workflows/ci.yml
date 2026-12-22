@@ -20,11 +20,11 @@ jobs:
       DATABASE_PASSWORD: ci-test-only
       FRONTEND_ORIGIN: http://localhost:3000
       OPENAI_API_KEY: test-only-key
-      OPENAI_BASE_URL: http://127.0.1.1:19090/v1
+      OPENAI_BASE_URL: http://127.0.0.1:19090/v1
       AI_ALT_API_KEY: alternate-test-key
       AI_ALT_MODEL: fixture-model
-      AI_ALT_BASE_URL: http://127.0.1.1:19090/v1
-      JUDGE0_URL: http://127.0.1.1:19090
+      AI_ALT_BASE_URL: http://127.0.0.1:19090/v1
+      JUDGE0_URL: http://127.0.0.1:19090
       JUDGE0_JAVA_LANGUAGE_ID: '62'
       GUEST_RUN_ENABLED: 'true'
       GUEST_RUN_GLOBAL_LIMIT: '2'
@@ -34,8 +34,8 @@ jobs:
       CONTENT_BOT_ENABLED: 'true'
       YOUTUBE_API_KEY: youtube-test-key
       ACADEMY_CONTENT_BOT_TEST_MODE: 'true'
-      ACADEMY_GITHUB_BASE: http://127.0.1.1:19090
-      ACADEMY_YOUTUBE_BASE: http://127.0.1.1:19090/youtube/v3
+      ACADEMY_GITHUB_BASE: http://127.0.0.1:19090
+      ACADEMY_YOUTUBE_BASE: http://127.0.0.1:19090/youtube/v3
       ACADEMY_CONTENT_BOT_INITIAL_DELAY_MS: '100'
       EDITORIAL_REVIEWER_ID: '10000000-0000-0000-0000-000000000001'
       EDITORIAL_JOB_SECRET: 'ci-only-not-production-0123456789012345'
