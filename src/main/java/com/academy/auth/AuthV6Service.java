@@ -88,8 +88,16 @@ public class AuthV6Service {
  @Transactional public void verify(String token){
   UUID uid=(UUID)consume(token,"verify").get("user_id");db.update("UPDATE users SET email_verified=true WHERE id=?",uid);
  }
- @Transactional public String begin(String p,String browser){
-  String id=entry(p),state=ticket("oauth-"+p,null,hash(browser),600);
+ public List<String> linked(UUID uid){return db.queryForList("SELECT provider FROM academy_identity WHERE user_id=? ORDER BY provider",String.class,uid);}
+ @Transactional public String linkTicket(String p,UUID uid){
+  entry(p);
+  if(linked(uid).contains(p))throw new ResponseStatusException(HttpStatus.CONFLICT,"Provider already linked");
+  return ticket("link-"+p,uid,null,120);
+ }
+ @Transactional public String begin(String p,String browser){return begin(p,browser,null);}
+ @Transactional public String begin(String p,String browser,String link){
+  String id=entry(p);UUID uid=link==null?null:(UUID)consume(link,"link-"+p).get("user_id");
+  String state=ticket("oauth-"+p,uid,hash(browser),600);
   String params=form(Map.of("client_id",id,"redirect_uri",callback(p),"response_type","code","scope",p.equals("google")?"openid email profile":"read:user user:email","state",state));
   return (p.equals("google")?"https://accounts.google.com/o/oauth2/v2/auth":"https://github.com/login/oauth/authorize")+"?"+params;
  }
@@ -99,17 +107,32 @@ public class AuthV6Service {
   if(!MessageDigest.isEqual(hash(browser).getBytes(StandardCharsets.US_ASCII),String.valueOf(data.get("detail")).getBytes(StandardCharsets.US_ASCII)))throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"OAuth browser state did not match");
   var token=request(p.equals("google")?"https://oauth2.googleapis.com/token":"https://github.com/login/oauth/access_token",null,"application/x-www-form-urlencoded",form(Map.of("client_id",id,"client_secret",secret(p),"code",code,"redirect_uri",callback(p),"grant_type","authorization_code"))).path("access_token").asText("");
   if(token.isBlank())throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"OAuth authorization was not completed");
+  UUID linking=(UUID)data.get("user_id");
+  String expected=linking==null?null:db.queryForObject("SELECT email FROM users WHERE id=? AND email_verified",String.class,linking);
   String subject,email,name;
   if(p.equals("google")){
    var profile=request("https://openidconnect.googleapis.com/v1/userinfo",token,null,null);
    subject=profile.path("sub").asText("");email=profile.path("email_verified").asBoolean(false)?profile.path("email").asText(""):"";name=profile.path("name").asText("Java learner");
   }else{
    var profile=request("https://api.github.com/user",token,null,null);subject=profile.path("id").asText("");name=profile.path("login").asText("Java learner");email="";
-   for(JsonNode e:request("https://api.github.com/user/emails",token,null,null))if(e.path("primary").asBoolean(false)&&e.path("verified").asBoolean(false)){email=e.path("email").asText("");break;}
+   for(JsonNode e:request("https://api.github.com/user/emails",token,null,null)){
+    String candidate=e.path("email").asText("").strip().toLowerCase(Locale.ROOT);
+    if(e.path("verified").asBoolean(false)&&(expected!=null?expected.equalsIgnoreCase(candidate):e.path("primary").asBoolean(false))){email=candidate;break;}
+   }
   }
   email=email.strip().toLowerCase(Locale.ROOT);if(subject.isBlank()||subject.length()>255||email.isBlank()||email.length()>254)throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"A verified provider email is required");
   var found=db.queryForList("SELECT user_id FROM academy_identity WHERE provider=? AND subject=?",p,subject);
-  UUID uid;if(!found.isEmpty())uid=(UUID)found.getFirst().get("user_id");
+  UUID uid;
+  if(linking!=null){
+   if(!email.equalsIgnoreCase(expected))throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"A verified matching provider email is required");
+   if(!found.isEmpty()&&!linking.equals(found.getFirst().get("user_id")))throw new ResponseStatusException(HttpStatus.CONFLICT,"Provider belongs to another account");
+   if(found.isEmpty()){
+    if(linked(linking).contains(p))throw new ResponseStatusException(HttpStatus.CONFLICT,"Provider already linked");
+    if(db.update("INSERT INTO academy_identity(provider,subject,user_id) VALUES(?,?,?) ON CONFLICT DO NOTHING",p,subject,linking)!=1)
+     throw new ResponseStatusException(HttpStatus.CONFLICT,"Provider already linked");
+   }
+   uid=linking;
+  }else if(!found.isEmpty())uid=(UUID)found.getFirst().get("user_id");
   else{
    if(db.queryForObject("SELECT count(*) FROM users WHERE email=?",Integer.class,email)>0)throw new ResponseStatusException(HttpStatus.CONFLICT,"Use your existing email account; automatic linking is disabled");
    uid=UUID.randomUUID();

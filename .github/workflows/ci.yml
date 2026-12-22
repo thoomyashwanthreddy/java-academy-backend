@@ -31,6 +31,9 @@ jobs:
       GUEST_RUN_ADDRESS_LIMIT: '2'
       AI_DAILY_LIMIT: '5'
       MOCK_PROVIDERS: '1'
+      GITHUB_CLIENT_ID: ci-fixture-github-id
+      GITHUB_CLIENT_SECRET: ci-fixture-only
+      V71_TEST_LINK: '1'
       CONTENT_BOT_ENABLED: 'true'
       YOUTUBE_API_KEY: youtube-test-key
       ACADEMY_CONTENT_BOT_TEST_MODE: 'true'
@@ -64,12 +67,15 @@ jobs:
       - run: bash scripts/test_jdoodle_response.sh
       - run: python3 scripts/v7_challenges.py --check --test
       - run: python3 scripts/v7_expansion_challenges.py --check --test
+      - run: python3 scripts/v71_examples.py --check --test
+      - run: python3 scripts/v71_challenges.py --check --test
       - run: mvn -B verify
       - name: Run real PostgreSQL API integration checks
         run: |
           python3 scripts/mock_providers.py > /tmp/providers.log 2>&1 &
-          java -jar target/java-academy-backend-7.0.1.jar > /tmp/backend.log 2>&1 &
-          for i in $(seq 1 90); do curl -fsS localhost:8080/actuator/health && break; sleep 2; done
+          java -jar target/java-academy-backend-7.1.0.jar > /tmp/backend.log 2>&1 &
+          pid=$!
+          for i in $(seq 1 90); do curl -fsS localhost:8080/actuator/health && break; if ! kill -0 "$pid" 2>/dev/null; then cat /tmp/backend.log; exit 1; fi; sleep 2; done
           curl -fsS localhost:8080/actuator/health
           psql -v ON_ERROR_STOP=1 -f scripts/v6_ci_seed.sql
           python3 scripts/v6_smoke.py
@@ -77,6 +83,7 @@ jobs:
           python3 scripts/v63_editorial_smoke.py
           python3 scripts/v7_smoke.py
           python3 scripts/v7_plus_smoke.py
+          python3 scripts/v71_release_checks.py
       - name: Upgrade from V20 and verify learner retention
         run: bash scripts/v7_upgrade_ci.sh
       - if: failure()

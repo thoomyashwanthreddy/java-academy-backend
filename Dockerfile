@@ -6,7 +6,7 @@ RUN mvn -B verify
 FROM eclipse-temurin:21-jre
 WORKDIR /app
 RUN groupadd -r academy && useradd -r -g academy academy
-COPY --from=build /build/target/java-academy-backend-7.0.1.jar app.jar
+COPY --from=build /build/target/java-academy-backend-7.1.0.jar app.jar
 USER academy
 EXPOSE 8080
 ENTRYPOINT ["java","-jar","/app/app.jar"]
